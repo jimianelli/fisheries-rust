@@ -1,0 +1,90 @@
+---
+title: "Fisheries Rust"
+description: "Find Rust-backed fisheries models, worked examples, and benchmark results."
+title-block-style: none
+---
+
+```{=html}
+<div class="catalog" aria-labelledby="catalog-heading">
+  <header class="catalog-intro">
+    <p class="eyebrow">Project catalog</p>
+    <h1 id="catalog-heading">Rust for fisheries models</h1>
+    <p class="lede">Start with the task: estimate a survey index, test a Stock Synthesis case, or trace the eastern Bering Sea pollock assessment.</p>
+    <nav class="aux" aria-label="Development resources">
+      <a href="https://github.com/jimianelli/fisheries-rust/wiki">Development wiki</a>
+      <a href="https://github.com/jimianelli/fisheries-rust/wiki/Development-tracker">Project tracker</a>
+      <span>GitHub sign-in and repository access may be required.</span>
+    </nav>
+  </header>
+
+  <div id="catalog-controls" class="controls" hidden>
+    <label for="catalog-search">Find a project
+      <input id="catalog-search" type="search" placeholder="Try pollock, SS3, or AR(1)" aria-controls="catalog-list">
+    </label>
+    <label for="catalog-topic">Category
+      <select id="catalog-topic" aria-controls="catalog-list">
+        <option value="">All projects</option>
+        <option value="surveys">Survey indices</option>
+        <option value="assessments">Stock assessments</option>
+      </select>
+    </label>
+    <p id="catalog-count" role="status"></p>
+  </div>
+
+  <div id="catalog-list">
+    <article class="project" data-category="surveys" data-keywords="spatial spatiotemporal biomass CPUE Tweedie AR1 AR(1) tinyVAST sdmTMB R package">
+      <div class="project-about">
+        <p class="eyebrow">Survey indices</p>
+        <h2>sdmRust</h2>
+        <p>Fit spatial and spatiotemporal survey models from R and estimate annual indices with standard errors.</p>
+        <div class="project-links">
+          <a href="https://jimianelli.github.io/sdmRust/" aria-label="sdmRust documentation">Docs</a>
+          <a href="https://jimianelli.github.io/sdmRust/#sec-pollock-fit-speed">Pollock benchmark</a>
+          <a href="https://github.com/jimianelli/sdmRust" aria-label="sdmRust source code">Code</a>
+        </div>
+      </div>
+      <div class="project-evidence">
+        <h3>What’s been tested</h3>
+        <p>A Tweedie AR(1) example fits two eastern Bering Sea pollock age groups and estimates 42 bias-corrected annual indices per group. This benchmark is separate from the survey workflow used in the SAFE.</p>
+      </div>
+    </article>
+
+    <article class="project" data-category="assessments" data-keywords="Stock Synthesis SS3 ADMB catch at age R package">
+      <div class="project-about">
+        <p class="eyebrow">Stock Synthesis</p>
+        <h2>RuSSt</h2>
+        <p>Fit supported Stock Synthesis configurations in R with a Rust backend, or check model calculations against SS3.</p>
+        <div class="project-links">
+          <a href="https://jimianelli.github.io/RuSSt/" aria-label="RuSSt documentation">Docs</a>
+          <a href="https://jimianelli.github.io/RuSSt/docs/pacific-hake-vignette.qmd">Pacific hake example</a>
+          <a href="https://github.com/jimianelli/RuSSt" aria-label="RuSSt source code">Code</a>
+        </div>
+      </div>
+      <div class="project-evidence">
+        <h3>What’s been tested</h3>
+        <p>Pacific cod and halibut examples fit parameters. The 2025 Pacific hake example checks calculations against SS3 at fixed parameter vectors; a full native hake fit remains to be verified.</p>
+      </div>
+    </article>
+
+    <article class="project" data-category="assessments" data-keywords="eastern Bering Sea walleye pollock Rceattle TMB Model 26.0 catch at age stock assessment">
+      <div class="project-about">
+        <p class="eyebrow">EBS pollock assessment</p>
+        <h2>pRUStAM</h2>
+        <p>Follow the Model 26.0 population and likelihood calculations in Rust, with Rceattle/TMB as the reference.</p>
+        <div class="project-links">
+          <a href="https://jimianelli.github.io/pRUStAM/" aria-label="pRUStAM documentation">Docs</a>
+          <a href="https://jimianelli.github.io/pRUStAM/model26-walkthrough.html">Model 26.0 walkthrough</a>
+          <a href="https://github.com/jimianelli/pRUStAM" aria-label="pRUStAM source code">Code</a>
+        </div>
+      </div>
+      <div class="project-evidence">
+        <h3>What’s been tested</h3>
+        <p>The walkthrough traces historical calculations, fit checks, and timing comparisons against a pinned reference. The published SAFE remains the source for management advice.</p>
+      </div>
+    </article>
+  </div>
+
+  <p id="catalog-empty" class="empty" hidden>No projects match. Clear the search or choose another category.</p>
+  <footer class="catalog-footer">For scientific and development details, use each project’s linked documentation. Benchmark results apply to the specific configurations described there.</footer>
+</div>
+```

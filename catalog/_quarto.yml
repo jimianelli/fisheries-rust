@@ -1,0 +1,17 @@
+project:
+  type: website
+  output-dir: _site
+  render:
+    - index.qmd
+website:
+  title: "Fisheries Rust"
+  site-url: https://jimianelli.github.io/fisheries-rust/
+  search: false
+format:
+  html:
+    theme: cosmo
+    css: catalog.css
+    embed-resources: true
+    toc: false
+    page-layout: full
+    include-after-body: filter.html

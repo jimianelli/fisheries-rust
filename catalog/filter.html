@@ -1,0 +1,28 @@
+<script>
+(() => {
+  const controls = document.getElementById('catalog-controls');
+  if (!controls) return;
+  const query = document.getElementById('catalog-search');
+  const topic = document.getElementById('catalog-topic');
+  const cards = Array.from(document.querySelectorAll('.project'));
+  const count = document.getElementById('catalog-count');
+  const empty = document.getElementById('catalog-empty');
+  function update() {
+    const terms = query.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    let visible = 0;
+    for (const card of cards) {
+      const haystack = (card.textContent + ' ' + card.dataset.keywords).toLowerCase();
+      const show = (!topic.value || topic.value === card.dataset.category)
+        && terms.every(term => haystack.includes(term));
+      card.hidden = !show;
+      if (show) visible++;
+    }
+    count.textContent = visible + ' of ' + cards.length + ' projects';
+    empty.hidden = visible !== 0;
+  }
+  controls.hidden = false;
+  query.addEventListener('input', update);
+  topic.addEventListener('change', update);
+  update();
+})();
+</script>

@@ -4,6 +4,20 @@
 
 The private wiki brings together [sdmRust](https://github.com/jimianelli/fisheries-rust/wiki/sdmRust) for spatial survey indices, [RuSSt](https://github.com/jimianelli/fisheries-rust/wiki/RuSSt) for Stock Synthesis assessments, and [pRUStAM](https://github.com/jimianelli/fisheries-rust/wiki/pRUStAM) for the eastern Bering Sea pollock assessment. Each project page identifies the revision reviewed, the comparison model, the quantities checked, and an example to run.
 
+## Project catalog
+
+[Open the catalog](https://jimianelli.github.io/fisheries-rust/). It links to public project documentation and worked examples. The wiki remains the place for detailed development notes.
+
+Edit the entries in `catalog/index.qmd`. To rebuild and preview the self-contained page:
+
+```sh
+quarto render catalog
+cp catalog/_site/index.html index.html
+open index.html
+```
+
+GitHub Pages serves the root `index.html` from `main`. Commit the Quarto sources and generated HTML together when publishing an update.
+
 ## Refresh the development tracker
 
 The tracker's activity links always open the current GitHub records. To publish a new dated snapshot of commits, open work, and releases, use Python 3, Git, and a GitHub CLI session with read access to the three projects and write access to this wiki.
