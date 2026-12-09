@@ -2558,6 +2558,58 @@ border-left: 4px solid var(--accent); border-radius: .5rem;
 .project, .controls { grid-template-columns: 1fr; }
 .catalog { padding: .8rem .15rem; }
 }
+
+body { background: #f1f5f8; }
+#quarto-header .navbar { background: #122c3e; }
+#quarto-header .navbar-brand { color: #f4fafc; letter-spacing: .015em; }
+.catalog-intro {
+position: relative;
+isolation: isolate;
+overflow: hidden;
+padding: clamp(1.35rem, 4vw, 2.75rem);
+border: 1px solid #224759;
+border-radius: .95rem;
+background: linear-gradient(120deg,#102737,#153c50 73%,#215a63);
+color: #f7fcff;
+box-shadow: 0 7px 23px #19364d23;
+}
+.catalog-intro::after {
+content: "";
+position: absolute;
+z-index: -1;
+pointer-events: none;
+right: -9rem; bottom: -13rem; width: 35rem; height: 26rem;
+transform: rotate(-20deg);
+background: repeating-radial-gradient(ellipse at center, transparent 0 13px, #bef4ef25 14px 15px, transparent 16px 27px);
+border-radius: 50%;
+opacity: .56;
+}
+.catalog-intro .eyebrow { color: #ffd3a4; }
+.catalog-intro .lede { color: #e1edf2; }
+.catalog-intro a { color: #d4f3f1; }
+.catalog-intro .aux span { color: #d5e3eb; }
+.catalog-intro a:focus-visible { outline-color: #ffd3a4; }
+.ecosystem { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 1.2rem; }
+.language { display: inline-flex; align-items: center; gap: .45rem; background: #f5f8fa; color: #17354a; font-weight: 700; font-size: .85rem; padding: .32rem .65rem; border-radius: 999px; }
+.language img { object-fit: contain; }
+.controls { background: #e9f1f6; border-color: #c6d8e2; border-radius: .75rem; }
+.project { --project-accent: #216b66; border-left-color: var(--project-accent); border-radius: .78rem; box-shadow: 0 3px 12px #19364d0e; }
+.project:has(.synthesis-mark) { --project-accent: #a34722; }
+.project:has(.pollock-mark) { --project-accent: #28588e; }
+.project-title { display: flex; align-items: center; gap: .7rem; margin-bottom: .6rem; }
+.project-title .eyebrow { color: var(--project-accent); margin-bottom: .2rem; }
+.project-title h2 { margin: 0; }
+.project-mark { flex: 0 0 3.5rem; color: var(--project-accent); }
+.project-mark .hex { fill: currentColor; }
+.project-mark .mark-lines { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.stack-tags { display: flex; flex-wrap: wrap; gap: .35rem; list-style: none; margin: 0 0 .65rem; padding: 0; }
+.stack-tags li { margin: 0; padding: .18rem .55rem; border: 1px solid #d4e1e9; border-radius: 999px; background: #eef4f7; color: #2b4f64; font-size: .82rem; font-weight: 650; }
+.project-evidence { align-self: center; border: 1px solid #e1eaf0; border-radius: .55rem; }
+.catalog-footer p { margin: 0 0 .35rem; }
+.catalog-footer .credits { font-size: .8rem; }
+@media (max-width: 42rem) {
+.catalog-intro::after { opacity: .27; }
+}
 </style>
 </head>
 
@@ -2580,9 +2632,13 @@ border-left: 4px solid var(--accent); border-radius: .5rem;
 
 <div class="catalog" aria-labelledby="catalog-heading">
   <header class="catalog-intro">
-    <p class="eyebrow">Project catalog</p>
+    <p class="eyebrow">Open science · Project catalog</p>
     <h1 id="catalog-heading">Rust for fisheries models</h1>
     <p class="lede">Start with the task: estimate a survey index, test a Stock Synthesis case, or trace the eastern Bering Sea pollock assessment.</p>
+    <div class="ecosystem" aria-label="Languages">
+      <span class="language"><img role="img" aria-label src="data:image/svg+xml;base64,PHN2ZyBoZWlnaHQ9IjE0NCIgd2lkdGg9IjE0NCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBkPSJtNzEuMDUgMjMuNjhjLTI2LjA2IDAtNDcuMjcgMjEuMjItNDcuMjcgNDcuMjdzMjEuMjIgNDcuMjcgNDcuMjcgNDcuMjcgNDcuMjctMjEuMjIgNDcuMjctNDcuMjctMjEuMjItNDcuMjctNDcuMjctNDcuMjd6bS0uMDcgNC4yYTMuMSAzLjExIDAgMCAxIDMuMDIgMy4xMSAzLjExIDMuMTEgMCAwIDEgLTYuMjIgMCAzLjExIDMuMTEgMCAwIDEgMy4yLTMuMTF6bTcuMTIgNS4xMmEzOC4yNyAzOC4yNyAwIDAgMSAyNi4yIDE4LjY2bC0zLjY3IDguMjhjLS42MyAxLjQzLjAyIDMuMTEgMS40NCAzLjc1bDcuMDYgMy4xM2EzOC4yNyAzOC4yNyAwIDAgMSAuMDggNi42NGgtMy45M2MtLjM5IDAtLjU1LjI2LS41NS42NHYxLjhjMCA0LjI0LTIuMzkgNS4xNy00LjQ5IDUuNC0yIC4yMy00LjIxLS44NC00LjQ5LTIuMDYtMS4xOC02LjYzLTMuMTQtOC4wNC02LjI0LTEwLjQ5IDMuODUtMi40NCA3Ljg1LTYuMDUgNy44NS0xMC44NyAwLTUuMjEtMy41Ny04LjQ5LTYtMTAuMS0zLjQyLTIuMjUtNy4yLTIuNy04LjIyLTIuN2gtNDAuNmEzOC4yNyAzOC4yNyAwIDAgMSAyMS40MS0xMi4wOGw0Ljc5IDUuMDJjMS4wOCAxLjEzIDIuODcgMS4xOCA0IC4wOXptLTQ0LjIgMjMuMDJhMy4xMSAzLjExIDAgMCAxIDMuMDIgMy4xMSAzLjExIDMuMTEgMCAwIDEgLTYuMjIgMCAzLjExIDMuMTEgMCAwIDEgMy4yLTMuMTF6bTc0LjE1LjE0YTMuMTEgMy4xMSAwIDAgMSAzLjAyIDMuMTEgMy4xMSAzLjExIDAgMCAxIC02LjIyIDAgMy4xMSAzLjExIDAgMCAxIDMuMi0zLjExem0tNjguMjkuNWg1LjQydjI0LjQ0aC0xMC45NGEzOC4yNyAzOC4yNyAwIDAgMSAtMS4yNC0xNC42MWw2LjctMi45OGMxLjQzLS42NCAyLjA4LTIuMzEgMS40NC0zLjc0em0yMi42Mi4yNmgxMi45MWMuNjcgMCA0LjcxLjc3IDQuNzEgMy44IDAgMi41MS0zLjEgMy40MS01LjY1IDMuNDFoLTExLjk4em0wIDE3LjU2aDkuODljLjkgMCA0LjgzLjI2IDYuMDggNS4yOC4zOSAxLjU0IDEuMjYgNi41NiAxLjg1IDguMTcuNTkgMS44IDIuOTggNS40IDUuNTMgNS40aDE2LjE0YTM4LjI3IDM4LjI3IDAgMCAxIC0zLjU0IDQuMWwtNi41Ny0xLjQxYy0xLjUzLS4zMy0zLjA0LjY1LTMuMzcgMi4xOGwtMS41NiA3LjI4YTM4LjI3IDM4LjI3IDAgMCAxIC0zMS45MS0uMTVsLTEuNTYtNy4yOGMtLjMzLTEuNTMtMS44My0yLjUxLTMuMzYtMi4xOGwtNi40MyAxLjM4YTM4LjI3IDM4LjI3IDAgMCAxIC0zLjMyLTMuOTJoMzEuMjdjLjM1IDAgLjU5LS4wNi41OS0uMzl2LTExLjA2YzAtLjMyLS4yNC0uMzktLjU5LS4zOWgtOS4xNXptLTE0LjQzIDI1LjMzYTMuMTEgMy4xMSAwIDAgMSAzLjAyIDMuMTEgMy4xMSAzLjExIDAgMCAxIC02LjIyIDAgMy4xMSAzLjExIDAgMCAxIDMuMi0zLjExem00Ni4wNS4xNGEzLjExIDMuMTEgMCAwIDEgMy4wMiAzLjExIDMuMTEgMy4xMSAwIDAgMSAtNi4yMiAwIDMuMTEgMy4xMSAwIDAgMSAzLjItMy4xMXoiLz48cGF0aCBkPSJtMTE1LjY4IDcwLjk1YTQ0LjYzIDQ0LjYzIDAgMCAxIC00NC42MyA0NC42MyA0NC42MyA0NC42MyAwIDAgMSAtNDQuNjMtNDQuNjMgNDQuNjMgNDQuNjMgMCAwIDEgNDQuNjMtNDQuNjMgNDQuNjMgNDQuNjMgMCAwIDEgNDQuNjMgNDQuNjN6bS0uODQtNC4zMSA2Ljk2IDQuMzEtNi45NiA0LjMxIDUuOTggNS41OS03LjY2IDIuODcgNC43OCA2LjY1LTguMDkgMS4zMiAzLjQgNy40Ni04LjE5LS4yOSAxLjg4IDcuOTgtNy45OC0xLjg4LjI5IDguMTktNy40Ni0zLjQtMS4zMiA4LjA5LTYuNjUtNC43OC0yLjg3IDcuNjYtNS41OS01Ljk4LTQuMzEgNi45Ni00LjMxLTYuOTYtNS41OSA1Ljk4LTIuODctNy42Ni02LjY1IDQuNzgtMS4zMi04LjA5LTcuNDYgMy40LjI5LTguMTktNy45OCAxLjg4IDEuODgtNy45OC04LjE5LjI5IDMuNC03LjQ2LTguMDktMS4zMiA0Ljc4LTYuNjUtNy42Ni0yLjg3IDUuOTgtNS41OS02Ljk2LTQuMzEgNi45Ni00LjMxLTUuOTgtNS41OSA3LjY2LTIuODctNC43OC02LjY1IDguMDktMS4zMi0zLjQtNy40NiA4LjE5LjI5LTEuODgtNy45OCA3Ljk4IDEuODgtLjI5LTguMTkgNy40NiAzLjQgMS4zMi04LjA5IDYuNjUgNC43OCAyLjg3LTcuNjYgNS41OSA1Ljk4IDQuMzEtNi45NiA0LjMxIDYuOTYgNS41OS01Ljk4IDIuODcgNy42NiA2LjY1LTQuNzggMS4zMiA4LjA5IDcuNDYtMy40LS4yOSA4LjE5IDcuOTgtMS44OC0xLjg4IDcuOTggOC4xOS0uMjktMy40IDcuNDYgOC4wOSAxLjMyLTQuNzggNi42NSA3LjY2IDIuODd6IiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIHN0cm9rZT0iIzAwMCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjMiLz48L3N2Zz4=" alt width="22" height="22"> Rust engines</span>
+      <span class="language"><img role="img" aria-label src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJ4TWlkWU1pZCIgd2lkdGg9IjcyNCIgaGVpZ2h0PSI1NjEiIHZpZXdCb3g9IjAgMCA3MjQgNTYxIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iZ3JhZGllbnRGaWxsLTEiIHgxPSIwIiB4Mj0iMSIgeTE9IjAiIHkyPSIxIiBncmFkaWVudFVuaXRzPSJvYmplY3RCb3VuZGluZ0JveCIgc3ByZWFkTWV0aG9kPSJwYWQiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9InJnYigyMDMsMjA2LDIwOCkiIHN0b3Atb3BhY2l0eT0iMSIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9InJnYigxMzIsMTMxLDEzOSkiIHN0b3Atb3BhY2l0eT0iMSIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iZ3JhZGllbnRGaWxsLTIiIHgxPSIwIiB4Mj0iMSIgeTE9IjAiIHkyPSIxIiBncmFkaWVudFVuaXRzPSJvYmplY3RCb3VuZGluZ0JveCIgc3ByZWFkTWV0aG9kPSJwYWQiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9InJnYigzOSwxMDksMTk1KSIgc3RvcC1vcGFjaXR5PSIxIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0icmdiKDIyLDkyLDE3MCkiIHN0b3Atb3BhY2l0eT0iMSIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHBhdGggZD0iTTM2MS40NTMsNDg1LjkzNyBDMTYyLjMyOSw0ODUuOTM3IDAuOTA2LDM3Ny44MjggMC45MDYsMjQ0LjQ2OSBDMC45MDYsMTExLjEwOSAxNjIuMzI5LDMuMDAwIDM2MS40NTMsMy4wMDAgQzU2MC41NzgsMy4wMDAgNzIyLjAwMCwxMTEuMTA5IDcyMi4wMDAsMjQ0LjQ2OSBDNzIyLjAwMCwzNzcuODI4IDU2MC41NzgsNDg1LjkzNyAzNjEuNDUzLDQ4NS45MzcgWk00MTYuNjQxLDk3LjQwNiBDMjY1LjI4OSw5Ny40MDYgMTQyLjU5NCwxNzEuMzE0IDE0Mi41OTQsMjYyLjQ4NCBDMTQyLjU5NCwzNTMuNjU0IDI2NS4yODksNDI3LjU2MiA0MTYuNjQxLDQyNy41NjIgQzU2Ny45OTIsNDI3LjU2MiA2NzkuNjg3LDM3Ny4wMzMgNjc5LjY4NywyNjIuNDg0IEM2NzkuNjg3LDE0Ny45NzEgNTY3Ljk5Miw5Ny40MDYgNDE2LjY0MSw5Ny40MDYgWiIgZmlsbD0idXJsKCNncmFkaWVudEZpbGwtMSkiIGZpbGwtcnVsZT0iZXZlbm9kZCIvPgogIDxwYXRoIGQ9Ik01NTAuMDAwLDM3Ny4wMDAgQzU1MC4wMDAsMzc3LjAwMCA1NzEuODIyLDM4My41ODUgNTg0LjUwMCwzOTAuMDAwIEM1ODguODk5LDM5Mi4yMjYgNTk2LjUxMCwzOTYuNjY4IDYwMi4wMDAsNDAyLjUwMCBDNjA3LjM3OCw0MDguMjEyIDYxMC4wMDAsNDE0LjAwMCA2MTAuMDAwLDQxNC4wMDAgTDY5Ni4wMDAsNTU5LjAwMCBMNTU3LjAwMCw1NTkuMDYyIEw0OTIuMDAwLDQzNy4wMDAgQzQ5Mi4wMDAsNDM3LjAwMCA0NzguNjkwLDQxNC4xMzEgNDcwLjUwMCw0MDcuNTAwIEM0NjMuNjY4LDQwMS45NjkgNDYwLjc1NSw0MDAuMDAwIDQ1NC4wMDAsNDAwLjAwMCBDNDQ5LjI5OCw0MDAuMDAwIDQyMC45NzQsNDAwLjAwMCA0MjAuOTc0LDQwMC4wMDAgTDQyMS4wMDAsNTU4Ljk3NCBMMjk4LjAwMCw1NTkuMDI2IEwyOTguMDAwLDE1Mi45MzggTDU0NS4wMDAsMTUyLjkzOCBDNTQ1LjAwMCwxNTIuOTM4IDY1Ny41MDAsMTU0Ljk2NyA2NTcuNTAwLDI2Mi4wMDAgQzY1Ny41MDAsMzY5LjAzMyA1NTAuMDAwLDM3Ny4wMDAgNTUwLjAwMCwzNzcuMDAwIFpNNDk2LjUwMCwyNDEuMDI0IEw0MjIuMDM3LDI0MC45NzYgTDQyMi4wMDAsMzEwLjAyNiBMNDk2LjUwMCwzMTAuMDAyIEM0OTYuNTAwLDMxMC4wMDIgNTMxLjAwMCwzMDkuODk1IDUzMS4wMDAsMjc0Ljg3NyBDNTMxLjAwMCwyMzkuMTU1IDQ5Ni41MDAsMjQxLjAyNCA0OTYuNTAwLDI0MS4wMjQgWiIgZmlsbD0idXJsKCNncmFkaWVudEZpbGwtMikiIGZpbGwtcnVsZT0iZXZlbm9kZCIvPgo8L3N2Zz4K" alt width="25" height="22"> R interfaces</span>
+    </div>
     <nav class="aux" aria-label="Development resources">
       <a href="https://github.com/jimianelli/fisheries-rust/wiki">Development wiki</a>
       <a href="https://github.com/jimianelli/fisheries-rust/wiki/Development-tracker">Project tracker</a>
@@ -2607,8 +2663,14 @@ border-left: 4px solid var(--accent); border-radius: .5rem;
   <div id="catalog-list">
     <article class="project" data-category="surveys" data-keywords="spatial spatiotemporal biomass CPUE Tweedie AR1 AR(1) tinyVAST sdmTMB R package">
       <div class="project-about">
-        <p class="eyebrow">Survey indices</p>
-        <h2 class="anchored">sdmRust</h2>
+        <div class="project-title">
+          <svg class="project-mark survey-mark" viewbox="0 0 64 64" width="56" height="56" aria-hidden="true" focusable="false">
+            <path class="hex" d="M32 2 58 17v30L32 62 6 47V17Z" />
+            <g class="mark-lines"><path d="M15 40h34M15 40V19m3 16 8-6 8 3 12-12" /><circle cx="26" cy="29" r="2"></circle><circle cx="34" cy="32" r="2"></circle><circle cx="46" cy="20" r="2"></circle></g>
+          </svg>
+          <div><p class="eyebrow">Survey indices</p><h2 class="anchored">sdmRust</h2></div>
+        </div>
+        <ul class="stack-tags" aria-label="sdmRust technology"><li>Rust backend</li><li>R package</li></ul>
         <p>Fit spatial and spatiotemporal survey models from R and estimate annual indices with standard errors.</p>
         <div class="project-links">
           <a href="https://jimianelli.github.io/sdmRust/" aria-label="sdmRust documentation">Docs</a>
@@ -2624,8 +2686,14 @@ border-left: 4px solid var(--accent); border-radius: .5rem;
 
     <article class="project" data-category="assessments" data-keywords="Stock Synthesis SS3 ADMB catch at age R package">
       <div class="project-about">
-        <p class="eyebrow">Stock Synthesis</p>
-        <h2 class="anchored">RuSSt</h2>
+        <div class="project-title">
+          <svg class="project-mark synthesis-mark" viewbox="0 0 64 64" width="56" height="56" aria-hidden="true" focusable="false">
+            <path class="hex" d="M32 2 58 17v30L32 62 6 47V17Z" />
+            <g class="mark-lines"><path d="M32 16v7M19 23h26m-26 0v8m26-8v8M19 39v5h26v-5" /><rect x="14" y="31" width="10" height="8" rx="2" /><rect x="40" y="31" width="10" height="8" rx="2" /><circle cx="32" cy="46" r="3"></circle></g>
+          </svg>
+          <div><p class="eyebrow">Stock Synthesis</p><h2 class="anchored">RuSSt</h2></div>
+        </div>
+        <ul class="stack-tags" aria-label="RuSSt technology"><li>Rust backend</li><li>R package</li></ul>
         <p>Fit supported Stock Synthesis configurations in R with a Rust backend, or check model calculations against SS3.</p>
         <div class="project-links">
           <a href="https://jimianelli.github.io/RuSSt/" aria-label="RuSSt documentation">Docs</a>
@@ -2641,8 +2709,14 @@ border-left: 4px solid var(--accent); border-radius: .5rem;
 
     <article class="project" data-category="assessments" data-keywords="eastern Bering Sea walleye pollock Rceattle TMB Model 26.0 catch at age stock assessment">
       <div class="project-about">
-        <p class="eyebrow">EBS pollock assessment</p>
-        <h2 class="anchored">pRUStAM</h2>
+        <div class="project-title">
+          <svg class="project-mark pollock-mark" viewbox="0 0 64 64" width="56" height="56" aria-hidden="true" focusable="false">
+            <path class="hex" d="M32 2 58 17v30L32 62 6 47V17Z" />
+            <g class="mark-lines"><path d="M15 32c9-12 23-12 31 0-8 12-22 12-31 0Zm31 0 7-7v14z" /><circle cx="24" cy="31" r="1.2"></circle><path d="m34 24 3-6m-3 22 3 6" /></g>
+          </svg>
+          <div><p class="eyebrow">EBS pollock assessment</p><h2 class="anchored">pRUStAM</h2></div>
+        </div>
+        <ul class="stack-tags" aria-label="pRUStAM technology"><li>Rust model</li><li>Rceattle / TMB reference</li></ul>
         <p>Follow the Model 26.0 population and likelihood calculations in Rust, with Rceattle/TMB as the reference.</p>
         <div class="project-links">
           <a href="https://jimianelli.github.io/pRUStAM/" aria-label="pRUStAM documentation">Docs</a>
@@ -2658,7 +2732,10 @@ border-left: 4px solid var(--accent); border-radius: .5rem;
   </div>
 
   <p id="catalog-empty" class="empty" hidden>No projects match. Clear the search or choose another category.</p>
-  <footer class="catalog-footer">For scientific and development details, use each project’s linked documentation. Benchmark results apply to the specific configurations described there.</footer>
+  <footer class="catalog-footer">
+    <p>Benchmarks apply to the configurations in each project’s documentation. This independent catalog takes design inspiration from the <a href="https://flr.r-universe.dev/packages">FLR catalog</a> on <a href="https://ropensci.org/r-universe/">rOpenSci’s R-Universe</a>.</p>
+    <p class="credits">Language marks, unmodified: <a href="https://github.com/rust-lang/rust-artwork/tree/main/logo">Rust project</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>); <a href="https://www.r-project.org/logo/">The R Foundation, © 2016</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>). Marks identify technologies and do not imply endorsement.</p>
+  </footer>
 </div>
 
 

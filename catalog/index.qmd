@@ -7,9 +7,13 @@ title-block-style: none
 ```{=html}
 <div class="catalog" aria-labelledby="catalog-heading">
   <header class="catalog-intro">
-    <p class="eyebrow">Project catalog</p>
+    <p class="eyebrow">Open science · Project catalog</p>
     <h1 id="catalog-heading">Rust for fisheries models</h1>
     <p class="lede">Start with the task: estimate a survey index, test a Stock Synthesis case, or trace the eastern Bering Sea pollock assessment.</p>
+    <div class="ecosystem" aria-label="Languages">
+      <span class="language"><img src="marks/rust.svg" alt="" width="22" height="22"> Rust engines</span>
+      <span class="language"><img src="marks/r.svg" alt="" width="25" height="22"> R interfaces</span>
+    </div>
     <nav class="aux" aria-label="Development resources">
       <a href="https://github.com/jimianelli/fisheries-rust/wiki">Development wiki</a>
       <a href="https://github.com/jimianelli/fisheries-rust/wiki/Development-tracker">Project tracker</a>
@@ -34,8 +38,14 @@ title-block-style: none
   <div id="catalog-list">
     <article class="project" data-category="surveys" data-keywords="spatial spatiotemporal biomass CPUE Tweedie AR1 AR(1) tinyVAST sdmTMB R package">
       <div class="project-about">
-        <p class="eyebrow">Survey indices</p>
-        <h2>sdmRust</h2>
+        <div class="project-title">
+          <svg class="project-mark survey-mark" viewBox="0 0 64 64" width="56" height="56" aria-hidden="true" focusable="false">
+            <path class="hex" d="M32 2 58 17v30L32 62 6 47V17Z"/>
+            <g class="mark-lines"><path d="M15 40h34M15 40V19m3 16 8-6 8 3 12-12"/><circle cx="26" cy="29" r="2"/><circle cx="34" cy="32" r="2"/><circle cx="46" cy="20" r="2"/></g>
+          </svg>
+          <div><p class="eyebrow">Survey indices</p><h2>sdmRust</h2></div>
+        </div>
+        <ul class="stack-tags" aria-label="sdmRust technology"><li>Rust backend</li><li>R package</li></ul>
         <p>Fit spatial and spatiotemporal survey models from R and estimate annual indices with standard errors.</p>
         <div class="project-links">
           <a href="https://jimianelli.github.io/sdmRust/" aria-label="sdmRust documentation">Docs</a>
@@ -51,8 +61,14 @@ title-block-style: none
 
     <article class="project" data-category="assessments" data-keywords="Stock Synthesis SS3 ADMB catch at age R package">
       <div class="project-about">
-        <p class="eyebrow">Stock Synthesis</p>
-        <h2>RuSSt</h2>
+        <div class="project-title">
+          <svg class="project-mark synthesis-mark" viewBox="0 0 64 64" width="56" height="56" aria-hidden="true" focusable="false">
+            <path class="hex" d="M32 2 58 17v30L32 62 6 47V17Z"/>
+            <g class="mark-lines"><path d="M32 16v7M19 23h26m-26 0v8m26-8v8M19 39v5h26v-5"/><rect x="14" y="31" width="10" height="8" rx="2"/><rect x="40" y="31" width="10" height="8" rx="2"/><circle cx="32" cy="46" r="3"/></g>
+          </svg>
+          <div><p class="eyebrow">Stock Synthesis</p><h2>RuSSt</h2></div>
+        </div>
+        <ul class="stack-tags" aria-label="RuSSt technology"><li>Rust backend</li><li>R package</li></ul>
         <p>Fit supported Stock Synthesis configurations in R with a Rust backend, or check model calculations against SS3.</p>
         <div class="project-links">
           <a href="https://jimianelli.github.io/RuSSt/" aria-label="RuSSt documentation">Docs</a>
@@ -68,8 +84,14 @@ title-block-style: none
 
     <article class="project" data-category="assessments" data-keywords="eastern Bering Sea walleye pollock Rceattle TMB Model 26.0 catch at age stock assessment">
       <div class="project-about">
-        <p class="eyebrow">EBS pollock assessment</p>
-        <h2>pRUStAM</h2>
+        <div class="project-title">
+          <svg class="project-mark pollock-mark" viewBox="0 0 64 64" width="56" height="56" aria-hidden="true" focusable="false">
+            <path class="hex" d="M32 2 58 17v30L32 62 6 47V17Z"/>
+            <g class="mark-lines"><path d="M15 32c9-12 23-12 31 0-8 12-22 12-31 0Zm31 0 7-7v14z"/><circle cx="24" cy="31" r="1.2"/><path d="m34 24 3-6m-3 22 3 6"/></g>
+          </svg>
+          <div><p class="eyebrow">EBS pollock assessment</p><h2>pRUStAM</h2></div>
+        </div>
+        <ul class="stack-tags" aria-label="pRUStAM technology"><li>Rust model</li><li>Rceattle / TMB reference</li></ul>
         <p>Follow the Model 26.0 population and likelihood calculations in Rust, with Rceattle/TMB as the reference.</p>
         <div class="project-links">
           <a href="https://jimianelli.github.io/pRUStAM/" aria-label="pRUStAM documentation">Docs</a>
@@ -85,6 +107,9 @@ title-block-style: none
   </div>
 
   <p id="catalog-empty" class="empty" hidden>No projects match. Clear the search or choose another category.</p>
-  <footer class="catalog-footer">For scientific and development details, use each project’s linked documentation. Benchmark results apply to the specific configurations described there.</footer>
+  <footer class="catalog-footer">
+    <p>Benchmarks apply to the configurations in each project’s documentation. This independent catalog takes design inspiration from the <a href="https://flr.r-universe.dev/packages">FLR catalog</a> on <a href="https://ropensci.org/r-universe/">rOpenSci’s R-Universe</a>.</p>
+    <p class="credits">Language marks, unmodified: <a href="https://github.com/rust-lang/rust-artwork/tree/main/logo">Rust project</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>); <a href="https://www.r-project.org/logo/">The R Foundation, © 2016</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>). Marks identify technologies and do not imply endorsement.</p>
+  </footer>
 </div>
 ```
