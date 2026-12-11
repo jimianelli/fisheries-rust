@@ -9,7 +9,7 @@ title-block-style: none
   <header class="catalog-intro">
     <p class="eyebrow">Open science · Project catalog</p>
     <h1 id="catalog-heading">Rust for fisheries models</h1>
-    <p class="lede">Start with the task: estimate a survey index, test a Stock Synthesis case, or trace the eastern Bering Sea pollock assessment.</p>
+    <p class="lede">Estimate a survey index, test a Stock Synthesis case, trace the eastern Bering Sea pollock assessment, or compare stock hypotheses for Chilean jack mackerel.</p>
     <div class="ecosystem" aria-label="Languages">
       <span class="language"><img src="marks/rust.svg" alt="" width="22" height="22"> Rust engines</span>
       <span class="language"><img src="marks/r.svg" alt="" width="25" height="22"> R interfaces</span>
@@ -102,6 +102,23 @@ title-block-style: none
       <div class="project-evidence">
         <h3>What’s been tested</h3>
         <p>The walkthrough traces historical calculations, fit checks, and timing comparisons against a pinned reference. The published SAFE remains the source for management advice.</p>
+      </div>
+    </article>
+
+    <article class="project" data-category="assessments" data-keywords="SPRFMO JJM Chilean jack mackerel stock partitioning ADMB recruitment regimes">
+      <div class="project-about">
+        <div class="project-title">
+          <img class="project-mark" src="marks/rust.svg" alt="" width="56" height="56">
+          <div><p class="eyebrow">Chilean jack mackerel</p><h2>rustJMr</h2></div>
+        </div>
+        <p>Compare one-stock and two-stock hypotheses in the Joint Jack Mackerel model and explore a framework for exchange at age.</p>
+        <div class="project-links">
+          <a href="./jjm/">Stock partitioning report</a>
+        </div>
+      </div>
+      <div class="project-evidence">
+        <h3>What’s been tested</h3>
+        <p>The report compares Rust and ADMB trajectories, timings, and conditional fits from common starting values.</p>
       </div>
     </article>
   </div>
