@@ -105,20 +105,20 @@ title-block-style: none
       </div>
     </article>
 
-    <article class="project" data-category="assessments" data-keywords="SPRFMO JJM Chilean jack mackerel stock partitioning ADMB recruitment regimes">
+    <article class="project" data-category="assessments" data-keywords="SPRFMO JJM Chilean jack mackerel stock partitioning ADMB recruitment regimes joint posterior NUTS MCMC">
       <div class="project-about">
         <div class="project-title">
           <img class="project-mark" src="marks/rust.svg" alt="" width="56" height="56">
           <div><p class="eyebrow">Chilean jack mackerel</p><h2>rustJMr</h2></div>
         </div>
-        <p>Compare one-stock and two-stock hypotheses in the Joint Jack Mackerel model and explore a framework for exchange at age.</p>
+        <p>Explore the full one-stock fit, historical two-stock trajectories, and a framework for age-specific exchange in the Joint Jack Mackerel model.</p>
         <div class="project-links">
           <a href="./jjm/">Stock partitioning report</a>
         </div>
       </div>
       <div class="project-evidence">
         <h3>What’s been tested</h3>
-        <p>The report compares Rust and ADMB trajectories, timings, and conditional fits from common starting values.</p>
+        <p>Rust and ADMB NUTS sample all 1,593 one-stock parameters using the compiled JJM objective and its ADMB gradients. The report compares chain diagnostics, spawning biomass, and recruitment.</p>
       </div>
     </article>
   </div>
