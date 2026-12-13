@@ -1,0 +1,167 @@
+## What happens to F variance with historical selectivity blocks? {#historical-blocks}
+
+**Five periods leave a positive F variance.** The estimated variance of the centered log F contrasts fell from `r fmt(cs_r$variance[2],5)` with one curve to **`r fmt(bh5$rt$variance[2],5)` ± `r fmt(bh5$rt$variance_se[2],5)`** with five curves. That is a `r fmt(bh_drop,1)`% reduction. The approximate 95% profile interval is **`r fmt(bh_ci$lower[2],4)` to `r fmt(bh_ci$upper[2],4)`**. When selectivity could change annually, the estimate reached zero.
+
+```{r}
+#| label: tbl-blocks-models
+#| tbl-cap: "How the choice of selectivity affects the fitted stock. Variances refer to centered log contrasts. Mean F and female spawning biomass (SSB) are 2024 estimates. Both engines agree at the precision shown."
+bh_matrix <- data.frame(
+  model=c("One curve","Two periods","Five periods","Annual changes"),
+  variance=c(cs_r$variance[2],bh2$rt$variance[2],bh5$rt$variance[2],0),
+  fishing=c(cs_est$estimate_RTMB[4],bh2$est$estimate_RTMB[4],bh5$est$estimate_RTMB[4],vout$estimate_RTMB[4]),
+  biomass=c(cs_est$estimate_RTMB[1],bh2$est$estimate_RTMB[1],bh5$est$estimate_RTMB[1],vout$estimate_RTMB[1]))
+bh_matrix |>
+  gt() |>
+  cols_label(model="Selectivity",variance="F variance",fishing="F (per year)",biomass="SSB (thousand t)") |>
+  fmt_number(columns=c(variance,fishing),decimals=5) |>
+  fmt_number(columns=biomass,decimals=2) |>
+  tab_style(style=cell_text(weight="bold"),locations=cells_body(rows=3)) |>
+  tab_options(table.width=pct(100),data_row.padding=px(9),table.font.size=px(14))
+```
+
+The 1991 split alone reduced F variance by `r fmt(100*(1-bh2$rt$variance[2]/cs_r$variance[2]),1)`% relative to one curve. Adding the other three boundaries reduced it by a further `r fmt(100*(1-bh5$rt$variance[2]/bh2$rt$variance[2]),1)`% relative to the two-period fit.
+
+The smaller variance describes how much log F varies over the whole series. It says little by itself about F in the final year. Relative to the single curve, five periods changed 2024 mean F by just `r fmt(bh_change["fishing"],1)`% and raised spawning biomass by `r fmt(bh_change["SSB"],1)`%. The much larger difference from the annual fit shows how strongly the inferred stock size depends on the flexibility of the fishery age pattern.
+
+### How we chose the periods
+
+We selected the dates from [the history of the fishery](https://apps-afsc.fisheries.noaa.gov/refm/docs/2021/EBSPollock.pdf#page=7), the [early and modern split in the EBS assessment](https://noaa-afsc.github.io/EBS_pollock/2026/assessment.html#sec-model261-configuration) and its [management chronology](https://noaa-afsc.github.io/EBS_pollock/2026/assessment.html#tbl-management-measures). We fixed the dates before fitting and retained the 1964–2024 observations from the historical bridge.
+
+- **1964–1979** covers the directed foreign fishery before U.S. vessels entered.
+- **1980–1990** includes U.S. entry and the transition to a fully domestic fishery by 1988.
+- **1991–1999** begins at the assessment’s modern fishery boundary. We also fitted a simpler version with just this break.
+- **2000–2010** starts when American Fisheries Act provisions reached the remaining catcher-vessel and mothership sectors, following catcher/processors in 1999.
+- **2011–2024** starts with the first fishery operating under Amendment 91 Chinook bycatch limits and incentive plans.
+
+These are sensitivity tests. The assessment’s split allowed annual changes within periods. Here each period has one estimated selectivity curve, while annual mean F can change throughout. The dates mark plausible changes in fishing practices. The fits alone cannot attribute a change in selectivity to a particular management measure.
+
+```{r}
+#| label: fig-blocks-curves
+#| fig-cap: "Estimated fishery selectivity for each period, scaled to average one over ages 1–15+. Each panel shows RTMB estimates with a band of one standard error and the corresponding Rust estimates as open circles. The dashed line marks the age average."
+#| fig-alt: "Five panels show fitted selectivity by age on a common scale. Rust and RTMB coincide within each period. Ages 12 through 15+ share the final coefficient."
+#| fig-width: 7.8
+#| fig-height: 5.0
+#| fig-dpi: 160
+bh_age <- bh_shapes |> filter(blocks==5) |> mutate(period=paste0(start,"–",end))
+ggplot(filter(bh_age,engine=="RTMB"),aes(age,estimate)) +
+  geom_hline(yintercept=1,linetype=2,colour="#849cab") +
+  geom_ribbon(aes(ymin=pmax(0,estimate-se),ymax=estimate+se),fill="#cce7e9") +
+  geom_line(colour="#065e68",linewidth=.9) +
+  geom_point(data=filter(bh_age,engine=="Rust"),shape=1,colour="#943c1d",size=2) +
+  facet_wrap(~period,ncol=3) +
+  scale_x_continuous(breaks=c(1,5,10,15),labels=c("1","5","10","15+"),expand=expansion(mult=.08)) +
+  labs(x="Age (years)",y="Relative selectivity") + cs_theme
+bh_age3 <- bh_age |> filter(engine=="RTMB",age==3) |> arrange(start)
+bh_1975 <- bh_ann |> filter(engine=="RTMB",year==1975) |> arrange(blocks)
+```
+
+The largest change in mean F is easy to see in the mid-1970s. In 1975, the single curve gave a mean F of `r fmt(cr$mean_F_per_year[cr$year==1975],3)` per year. Two periods gave `r fmt(bh_1975$mean_F_per_year[1],3)`, and five gave `r fmt(bh_1975$mean_F_per_year[2],3)`. The five-period fit assigned much higher relative selectivity to young fish early in the series. At age 3 it estimated `r fmt(bh_age3$estimate[1],3)` for 1964–1979 and `r fmt(bh_age3$estimate[5],3)` for 2011–2024.
+
+```{r}
+#| label: fig-blocks-f
+#| fig-cap: "Annual mean F across ages 1–15+ on a log scale. Dotted vertical lines separate the five periods. The horizontal dashed line shows the constant mean F estimated when selectivity could change annually. The two engines give the same trajectories."
+#| fig-alt: "The four selectivity assumptions give different histories of mean fishing mortality. A single curve gives a pronounced peak in the mid-1970s. The five-period fit reduces this peak."
+#| fig-width: 7.8
+#| fig-height: 4.2
+#| fig-dpi: 160
+bh_series <- bind_rows(
+  mutate(cr,label="One curve"),
+  filter(bh_ann,engine=="RTMB") |> mutate(label=if_else(blocks==5,"Five periods","Two periods")),
+  mutate(old_f,label="Annual changes")) |>
+  mutate(label=factor(label,levels=c("One curve","Two periods","Five periods","Annual changes")))
+ggplot(bh_series,aes(year,mean_F_per_year,colour=label,linetype=label)) +
+  geom_vline(xintercept=bh$five$starts[-1]-.5,linewidth=.5,linetype=3,colour="#849cab") +
+  geom_line(linewidth=.9) +
+  scale_colour_manual(values=c("#934416","#7164a7","#006a70","#364859")) +
+  scale_linetype_manual(values=c("longdash","dotdash","solid","dashed")) +
+  scale_y_log10(breaks=c(.05,.1,.2,.5,1,2,3),labels=scales::label_number(accuracy=.01)) +
+  scale_x_continuous(breaks=seq(1964,2024,10),expand=expansion(mult=.04)) +
+  labs(x="Year",y="Mean F (per year, log scale)",colour=NULL,linetype=NULL) +
+  cs_theme + theme(legend.position="bottom",legend.key.width=grid::unit(1.1,"cm"))
+```
+
+### Estimates and standard errors {#blocks-estimates}
+
+```{r}
+#| label: tbl-blocks-estimates
+#| tbl-cap: "Estimates ± one standard error. The first four rows of each group describe centered log contrasts. The next four give 2024 estimates. SSB and predicted catch are in thousand tonnes."
+bh_estimates <- function(a,periods) {
+  data.frame(periods=periods,quantity=c("Recruitment variance","Recruitment SD","F variance","F SD",unname(metrics)),
+    RTMB=c(cs_print(a$rt),est_se(a$est$estimate_RTMB,a$est$se_RTMB)),
+    Rust=c(cs_print(a$ru),est_se(a$est$estimate_Rust,a$est$se_Rust)))
+}
+bind_rows(bh_estimates(bh5,"Five periods"),bh_estimates(bh2,"Two periods")) |>
+  gt(groupname_col="periods") |> cols_label(quantity="Quantity") |>
+  cols_align("right",columns=c(RTMB,Rust)) |>
+  tab_style(style=cell_text(weight="bold"),locations=cells_body(rows=quantity=="F variance")) |>
+  tab_options(table.width=pct(100),data_row.padding=px(8),table.font.size=px(14),
+              row_group.font.weight="bold")
+```
+
+Centering leaves 60 independent contrasts for each 61-year series. A single centered annual log deviation has variance 60/61 of the contrast variance. In the five-period model this gives `r fmt(bh5$rt$annual_variance[2],5)` for F and `r fmt(bh5$rt$annual_variance[1],5)` for recruitment. The separate stock–recruit residual SD remains fixed at 1.
+
+**A direct check at zero.** We removed the F contrasts and their Gaussian density and re-estimated all remaining parameters, including the five curves, mean log F and recruitment variance. In both engines the marginal negative log likelihood rose from `r fmt(bh5$t$nll[1],3)` to `r fmt(bh$zero$nll[1],3)`, an increase of **`r fmt(bh$zero$increase[1])`**. A second RTMB start confirmed the boundary result. This comparison holds the selectivity assumptions fixed.
+
+```{r}
+#| label: fig-blocks-profiles
+#| fig-cap: "Five periods. For each fixed variance, Rust re-estimated the other variance and all remaining free parameters. RTMB verified the objective and gradient at all four 95% profile limits (open circles). The horizontal line marks a rise of 1.921 units."
+#| fig-alt: "The recruitment and F variance profiles have interior minima and cross the approximate 95 percent cutoff on both sides, above zero."
+#| fig-width: 7.8
+#| fig-height: 3.6
+#| fig-dpi: 160
+bh_pts <- bh$profile_points |> mutate(panel=facet_name(parameter))
+bh_ends <- bh$endpoints |> mutate(panel=facet_name(parameter))
+ggplot(bh_pts,aes(variance,delta_nll)) +
+  geom_hline(yintercept=bh_ci$cutoff[1],linetype=2,colour="#944019",linewidth=.7) +
+  geom_line(colour="#095c6b",linewidth=.9) +
+  geom_point(size=1.8,colour="#095c6b") +
+  geom_segment(data=bh_ends,aes(xend=variance,yend=0),linetype=3,colour="#944019") +
+  geom_point(data=bh_ends,shape=21,size=3.1,fill="white",colour="#944019",stroke=1.2) +
+  facet_wrap(~panel,nrow=1,scales="free_x") +
+  labs(x="Variance of the log contrasts",y="Increase in negative log likelihood") + cs_theme
+```
+
+The approximate 95% profile limits for recruitment variance were `r fmt(bh_ci$lower[1],4)` and `r fmt(bh_ci$upper[1],4)`. Both intervals condition on the chosen dates and inherited selectivity penalties. One preliminary profile fit stalled near the optimum. Tightening the tolerance on the conditional modes to 10⁻¹¹ resolved the small steps. Every final profile point met the original gradient target of 5 × 10⁻⁶.
+
+### Timing and numerical checks {#blocks-timing}
+
+The complete five-period fit ran **`r fmt(bh_speed,1)`× as fast in Rust**. The biggest difference came from the marginal Hessian. RTMB used central differences of the marginal gradient (`r fmt(2*bh$five$fixed,0)` evaluations). Rust used direct differentiation with `r bh5$workers` workers under the 3 GiB memory budget for derivative arrays. Rust spent more time preparing the model.
+
+```{r}
+#| label: tbl-blocks-time
+#| tbl-cap: "Median elapsed seconds. We alternated the order of the engines in four paired rounds for five periods and two paired rounds for the 1991 split. Each total is the median of the complete runs."
+bh_timing <- function(a,periods) {
+  data.frame(periods=periods,stage=c("Record and prepare","Optimize","Marginal Hessian",
+    "Curvature checks","Standard errors and outputs","Complete fit"),
+    RTMB=unlist(a$med[1,cf]),Rust=unlist(a$med[2,cf]),row.names=NULL)
+}
+bind_rows(bh_timing(bh5,"Five periods"),bh_timing(bh2,"Two periods")) |>
+  gt(groupname_col="periods") |> cols_label(stage="Stage") |>
+  fmt_number(columns=c(RTMB,Rust),decimals=3) |>
+  tab_style(style=cell_text(weight="bold"),locations=cells_body(rows=stage=="Complete fit")) |>
+  tab_options(table.width=pct(100),table.font.size=px(14),data_row.padding=px(8),
+              row_group.font.weight="bold")
+```
+
+The five-period fits took `r paste(fmt(range(bh5$t$total[bh5$t$engine=="RTMB"])),collapse="–")` seconds in RTMB and `r paste(fmt(range(bh5$t$total[bh5$t$engine=="Rust"])),collapse="–")` seconds in Rust. These times exclude the one-time Rust build (`r fmt(bh$five$build_s)` seconds), independent reporting, additional starting points, profiles and boundary tests. Both engines used the same input data, displaced starting parameters and BFGS optimizer.
+
+**How the blocks work.** The archived model applies an increment labelled year `t` to year `t + 1`. For the five-period fit we estimated the 12 baseline coefficients and 12 increments at each of four boundaries. We fixed the remaining `r bh$five$fixed_increments` increments at zero. Retaining the full annual array preserves the original penalty indexing and weights. Survey selectivity, the two log means and the 120 random contrasts follow the earlier centered model. The code below shows the map. Each curve starts from the geometric mean of archived selectivities in its period.
+
+```r
+starts <- c(1964L, 1980L, 1991L, 2000L, 2011L)
+rows <- match(starts[-1] - 1L, 1965:2023)
+active <- row(dev) %in% rows
+dev[!active] <- 0
+map <- rep(NA_integer_, length(dev))
+map[active] <- seq_len(sum(active))
+input$parms$sel_devs_fsh <- dev
+input$map_obj$sel_devs_fsh <- factor(map)
+```
+
+**Reproducibility.** Both engines reached a marginal negative log likelihood of `r fmt(bh5$t$nll[1],9)` for five periods (`r bh$five$fixed` fixed parameters) and `r fmt(bh2$t$nll[1],9)` for two (`r bh$two$fixed` fixed parameters). Giving new increments a value of zero reproduced the preceding simpler model’s objective. Reoptimizing from those solutions reproduced each fit to within `r sci(max(bh$nesting$nll_error))` objective units.
+
+Across all 12 timed fits, maximum absolute gradients were `r sci(max(bh_all$gradient))` for fixed parameters and `r sci(max(bh_all$inner_score))` for random effects. All conditional and marginal Hessians were positive definite. The minimum marginal eigenvalue was `r fmt(min(bh_all$min_eigen),6)`. The largest absolute differences between engines were `r sci(max(bh_errors$fixed))` in fixed estimates and `r sci(max(bh_errors$mode))` in conditional modes. The largest relative difference in fixed-parameter standard errors was `r sci(max(bh_errors$fixed_se_relative))`.
+
+An independent RTMB calculation used the fitted RTMB Hessian and `sdreport()` to check annual outputs, variance components, biomass, catch and all selectivity estimates and standard errors. We checked that each curve averaged one over ages and reproduced F at each age in each year. The largest relative discrepancy across the reporting checks was `r sci(max(as.matrix(bh$five$sdreport[,-1]),as.matrix(bh$two$sdreport[,-1]),bh$five$shape$curve_se,bh$two$shape$curve_se))`.
+
+[Annual estimates and SEs (CSV)](blocks-annual.csv) · [Selectivity at age and SEs (CSV)](blocks-curves.csv) · [Fixed parameters and SEs (CSV)](blocks-fixed.csv) · [Timings, profiles and checks (JSON)](blocks.json)

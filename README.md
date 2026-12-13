@@ -49,6 +49,19 @@ Rscript --vanilla ../rtmb-engine-probe/check-pm-constant-zero.R ../rtmb-engine-p
 Rscript --vanilla scripts/summarize_constant.R ../rtmb-engine-probe/results/pm-constant.rds ../rtmb-engine-probe/results/pm-constant-check.rds ../rtmb-engine-probe/results/pm-constant-profiles.rds ../rtmb-engine-probe/results/pm-constant-zero.rds ../rtmb-engine-probe/results/pm-variances.rds
 ```
 
+Run the five-period comparison and the separate 1991 split. The nested-model check also uses the common curve fitted above. The summary script verifies the source fits, convergence, uncertainty checks, profile endpoints and exact zero-variance test before exporting the public tables.
+
+```sh
+Rscript --vanilla ../rtmb-engine-probe/fit-pm-blocks.R ../rtmb-engine-probe/results/pm-blocks.rds 4 8
+Rscript --vanilla ../rtmb-engine-probe/fit-pm-blocks.R ../rtmb-engine-probe/results/pm-split.rds 2 8 1964,1991
+Rscript --vanilla ../rtmb-engine-probe/check-pm-blocks.R ../rtmb-engine-probe/results/pm-blocks.rds ../rtmb-engine-probe/results/pm-blocks-check.rds
+Rscript --vanilla ../rtmb-engine-probe/check-pm-blocks.R ../rtmb-engine-probe/results/pm-split.rds ../rtmb-engine-probe/results/pm-split-check.rds
+Rscript --vanilla ../rtmb-engine-probe/profile-pm-constant.R ../rtmb-engine-probe/results/pm-blocks.rds ../rtmb-engine-probe/results/pm-blocks-profiles.rds
+Rscript --vanilla ../rtmb-engine-probe/check-pm-constant-zero.R ../rtmb-engine-probe/results/pm-blocks.rds ../rtmb-engine-probe/results/pm-blocks-zero.rds
+Rscript --vanilla ../rtmb-engine-probe/check-pm-blocks-nesting.R ../rtmb-engine-probe/results/pm-constant.rds ../rtmb-engine-probe/results/pm-split.rds ../rtmb-engine-probe/results/pm-blocks.rds ../rtmb-engine-probe/results/pm-blocks-nesting.rds
+Rscript --vanilla scripts/summarize_blocks.R ../rtmb-engine-probe/results
+```
+
 Render and stage the site files together.
 
 ```sh
@@ -60,6 +73,7 @@ cp catalog/pollock-bridge/recruitment.json pollock-bridge/recruitment.json
 cp catalog/pollock-bridge/joint.json catalog/pollock-bridge/annual-recruitment-f.csv pollock-bridge/
 cp catalog/pollock-bridge/variances.json catalog/pollock-bridge/estimated-annual.csv pollock-bridge/
 cp catalog/pollock-bridge/constant.json catalog/pollock-bridge/constant-annual.csv catalog/pollock-bridge/constant-curve.csv pollock-bridge/
+cp catalog/pollock-bridge/blocks.json catalog/pollock-bridge/blocks-annual.csv catalog/pollock-bridge/blocks-curves.csv catalog/pollock-bridge/blocks-fixed.csv pollock-bridge/
 open index.html
 ```
 

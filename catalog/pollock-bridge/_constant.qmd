@@ -90,7 +90,7 @@ data.frame(quantity=unname(metrics[cs_est$quantity]),
 ::: {.callout-note}
 ## How to interpret the result
 
-In this model, the estimated year-to-year variation in F depends strongly on how much the fishery age pattern can change. The positive variance under a common curve shows that annual F helps explain the observations when that flexibility is removed. The change in biomass makes the choice consequential. These two fits alone cannot tell us how fishery selectivity actually changed. A useful intermediate comparison would allow selectivity to change in a few periods defined by fishery history.
+In this model, the estimated year-to-year variation in F depends strongly on how much the fishery age pattern can change. The positive variance under a common curve shows that annual F helps explain the observations when that flexibility is removed. The change in biomass makes the choice consequential. The [next comparison](#historical-blocks) allows selectivity to change at a few dates chosen from the history of the fishery.
 :::
 
 ### Matched timing and checks {#constant-timing}

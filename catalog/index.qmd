@@ -122,11 +122,12 @@ lightbox: true
           <a href="./pollock-bridge/#joint-effects">Recruitment and fishing mortality</a>
           <a href="./pollock-bridge/#estimated-variances">Estimated variances</a>
           <a href="./pollock-bridge/#constant-selectivity">Constant selectivity</a>
+          <a href="./pollock-bridge/#historical-blocks">Historical blocks</a>
         </div>
       </div>
       <div class="project-evidence">
         <h3>What’s been tested</h3>
-        <p>Both engines estimated positive year-to-year variation in fishing mortality with one selectivity curve for 1964–2024. Allowing the curve to vary by year brought that variance to zero.</p>
+        <p>The estimated log F contrast variance fell from 0.758 with one selectivity curve to 0.154 with five historical periods. Annual selectivity changes brought it to zero. Both engines agreed.</p>
       </div>
     </article>
 

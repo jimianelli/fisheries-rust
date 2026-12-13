@@ -14,6 +14,10 @@ project:
     - pollock-bridge/constant.json
     - pollock-bridge/constant-annual.csv
     - pollock-bridge/constant-curve.csv
+    - pollock-bridge/blocks.json
+    - pollock-bridge/blocks-annual.csv
+    - pollock-bridge/blocks-curves.csv
+    - pollock-bridge/blocks-fixed.csv
 lightbox: true
 website:
   title: "Fisheries Rust"
