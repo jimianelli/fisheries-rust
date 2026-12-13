@@ -1,0 +1,127 @@
+## Does F variance stay at zero with constant fishery selectivity? {#constant-selectivity}
+
+**No.** With one estimated fishery selectivity curve for 1964–2024, both engines put the variance of the log F contrasts at **`r fmt(cs_r$variance[2],5)` ± `r fmt(cs_r$variance_se[2],5)`**. The approximate 95% profile interval runs from **`r fmt(ci_sel$lower[2],4)` to `r fmt(ci_sel$upper[2],4)`**. In the [previous fit](#estimated-variances), the fishery selectivity curve could change over time and the estimated variance was zero.
+
+To test zero directly, we fitted the same common curve with the F variance fixed at exactly zero. Both engines re-estimated mean log F, recruitment variance, selectivity and all other free parameters. The marginal negative log likelihood rose from `r fmt(ct$nll[1],3)` to `r fmt(cs$zero$nll[1],3)`, a deterioration of **`r fmt(cs$zero$increase[1],2)` units**. A second starting point gave the same boundary result.
+
+### What the selectivity restriction changes
+
+Every year, fishing mortality at age is the product of mean F and relative selectivity at that age. Selectivity averages one across ages 1–15+, with equal weight per age. With a common curve, the ratio of fishing mortality at any two ages stays the same from year to year. Annual mean F can still rise and fall. It ranged from `r fmt(min(cr$mean_F_per_year),3)` in `r cr$year[which.min(cr$mean_F_per_year)]` to `r fmt(max(cr$mean_F_per_year),3)` in `r cr$year[which.max(cr$mean_F_per_year)]` per year.
+
+```{r}
+#| label: fig-constant-f
+#| fig-cap: "Mean annual F across ages 1–15+. The teal line and band show the RTMB estimate ± one standard error under constant selectivity. Rust estimates are open circles. The dashed line shows the earlier fit with time-varying selectivity, which estimated one common mean F."
+#| fig-alt: "Annual mean F varies with a common selectivity curve. Rust circles coincide with the RTMB line. The earlier estimate of mean F stays near 0.235 each year."
+#| fig-width: 7.8
+#| fig-height: 3.6
+#| fig-dpi: 160
+cs_theme <- ggthemes::theme_few(base_size=12) +
+  theme(panel.border=element_blank(),strip.background=element_blank(),
+        panel.grid.major.y=element_line(colour="#e0eaee"),
+        strip.text=element_text(hjust=0,face="bold"),text=element_text(colour="#14283a"))
+ggplot(cr,aes(year,mean_F_per_year)) +
+  geom_ribbon(aes(ymin=mean_F_per_year-mean_F_se_per_year,
+                  ymax=mean_F_per_year+mean_F_se_per_year),fill="#d6e9eb") +
+  geom_line(data=old_f,linetype="longdash",colour="#304668",linewidth=.85) +
+  geom_line(colour="#065e68",linewidth=.9) +
+  geom_point(data=cu,shape=1,size=2,colour="#943c1d") +
+  scale_x_continuous(breaks=seq(1964,2024,10),expand=expansion(mult=.045)) +
+  expand_limits(y=0) +
+  labs(x="Year",y="Mean F (per year)") + cs_theme
+```
+
+```{r}
+#| label: tbl-constant-components
+#| tbl-cap: "Variances and standard deviations (SDs) of the centered log contrasts. Estimates ± one standard error from each engine. Both 95% profile intervals allow the other variance to be estimated."
+cs_print <- function(a) {
+  value <- c(a$variance[1],a$sd[1],a$variance[2],a$sd[2])
+  se <- c(a$variance_se[1],a$sd_se[1],a$variance_se[2],a$sd_se[2])
+  paste0(fmt(value,5)," ±\u00a0",fmt(se,5))
+}
+cs_limits <- function(x) c(x[1],sqrt(x[1]),x[2],sqrt(x[2]))
+data.frame(component=c("Recruitment variance","Recruitment SD","F variance","F SD"),
+           RTMB=cs_print(cs_r),Rust=cs_print(cs_u),
+           bounds=paste(fmt(cs_limits(ci_sel$lower),4),fmt(cs_limits(ci_sel$upper),4),sep=" – ")) |>
+  gt() |>
+  cols_label(component="Component",bounds="95% limits") |>
+  cols_align("right",columns=-component) |>
+  tab_options(table.width=pct(100),data_row.padding=px(9),table.font.size=px(14))
+```
+
+The 61 log deviations for each series sum to zero, leaving 60 independent contrasts. The variance of one centered annual log deviation is 60/61 of its contrast variance. This gives `r fmt(cs_r$annual_variance[1],5)` for recruitment and `r fmt(cs_r$annual_variance[2],5)` for F. The separate stock–recruit residual SD remains fixed at 1.
+
+```{r}
+#| label: fig-constant-profiles
+#| fig-cap: "Each dot shows a refit with one variance held fixed. Rust re-estimated the other variance and the remaining free parameters. Open circles mark the 95% profile limits verified with RTMB. The two panels have different horizontal scales."
+#| fig-alt: "Both variance profiles reach their minima above zero, near 0.46 for recruitment and 0.76 for mean F. The plotted curves cross the dashed cutoff on both sides."
+#| fig-width: 7.8
+#| fig-height: 3.8
+#| fig-dpi: 160
+cs_profile <- cs$profile_points |> mutate(panel=facet_name(parameter))
+cs_ends <- cs$endpoints |> mutate(panel=facet_name(parameter))
+ggplot(cs_profile,aes(variance,delta_nll)) +
+  geom_hline(yintercept=ci_sel$cutoff[1],linetype=2,colour="#944019",linewidth=.7) +
+  geom_line(colour="#095c6b",linewidth=.9) +
+  geom_point(size=1.8,colour="#095c6b") +
+  geom_segment(data=cs_ends,aes(xend=variance,yend=0),linetype=3,colour="#944019") +
+  geom_point(data=cs_ends,shape=21,size=3.1,fill="white",colour="#944019",stroke=1.2) +
+  facet_wrap(~panel,nrow=1,scales="free_x") +
+  labs(x="Variance of the log contrasts",y="Increase in negative log likelihood") + cs_theme
+```
+
+### Implications for the 2024 estimates {#constant-estimates}
+
+With one selectivity curve, the fitted 2024 mean F fell **`r fmt(-cs_change["fishing"],1)`%** and female spawning biomass rose **`r fmt(cs_change["SSB"],1)`%** compared with the preceding time-varying fit. Age-1 recruitment rose `r fmt(cs_change["recruitment"],1)`% while predicted catch changed by only `r fmt(cs_change["pred_catch"],2)`%.
+
+```{r}
+#| label: tbl-constant-estimates
+#| tbl-cap: "2024 estimates ± one standard error. Both specifications estimate the two variance components. The first numeric column uses time-varying fishery selectivity in RTMB. The final two columns share one estimated curve across years."
+data.frame(quantity=unname(metrics[cs_est$quantity]),
+           earlier=est_se(vout$estimate_RTMB,vout$se_RTMB),
+           RTMB=est_se(cs_est$estimate_RTMB,cs_est$se_RTMB),
+           Rust=est_se(cs_est$estimate_Rust,cs_est$se_Rust)) |>
+  gt() |>
+  tab_spanner(label="Constant selectivity",columns=c(RTMB,Rust)) |>
+  cols_label(quantity="Quantity",earlier="Time-varying") |>
+  cols_align("right",columns=-quantity) |>
+  tab_options(table.width=pct(100),data_row.padding=px(9),table.font.size=px(14))
+```
+
+::: {.callout-note}
+## How to interpret the result
+
+In this model, the estimated year-to-year variation in F depends strongly on how much the fishery age pattern can change. The positive variance under a common curve shows that annual F helps explain the observations when that flexibility is removed. The change in biomass makes the choice consequential. These two fits alone cannot tell us how fishery selectivity actually changed. A useful intermediate comparison would allow selectivity to change in a few periods defined by fishery history.
+:::
+
+### Matched timing and checks {#constant-timing}
+
+The complete fit took a median **`r fmt(cmed$total[1])` seconds in RTMB** and **`r fmt(cmed$total[2])` seconds in Rust**, a **`r fmt(cmed$total[1]/cmed$total[2],1)`× speedup**. Most of the difference came from the marginal Hessian. The RTMB reference used `r fmt(2*cs$fixed,0)` marginal gradient evaluations. Rust differentiated the Laplace calculation directly and used `r cs_workers` of `r cs$requested_threads` requested workers under the 3 GiB budget for derivative arrays.
+
+```{r}
+#| label: tbl-constant-time
+#| tbl-cap: "Median elapsed seconds for four fresh fits per engine. We alternated which ran first. The complete fit includes recording, optimization, curvature, estimates and standard errors."
+cf <- c("setup","optimize","hessian","checks","outputs","total")
+data.frame(stage=c("Record and prepare model","Optimize","Marginal Hessian",
+                   "Curvature checks","Standard errors and outputs","Complete fit"),
+           RTMB=unlist(cmed[1,cf]),Rust=unlist(cmed[2,cf]),row.names=NULL) |>
+  gt() |> cols_label(stage="Stage") |>
+  fmt_number(columns=c(RTMB,Rust),decimals=3) |>
+  tab_style(style=cell_text(weight="bold"),locations=cells_body(rows=c(3,6))) |>
+  tab_options(table.width=pct(100),table.font.size=px(15),data_row.padding=px(9))
+```
+
+Complete runs ranged from `r paste(fmt(range(ct$total[ct$engine=="RTMB"])),collapse="–")` seconds in RTMB and `r paste(fmt(range(ct$total[ct$engine=="Rust"])),collapse="–")` seconds in Rust. The one-time build (`r fmt(cs$build_s)` seconds), separate reporting checks, profiles and zero-variance refits are outside these times.
+
+**What stayed fixed.** We retained the historical data, survey selectivity models, two estimated log means, centered contrasts, Gaussian normalization and original age-pattern penalties. We set all 59 × 12 fishery selectivity increments to zero and removed them from estimation. All 12 baseline coefficients remained free. Ages 12 through 15+ share the last coefficient. We used the geometric mean of the archived curves to initialize the coefficients and the same displacement rule for both engines.
+
+```r
+# Exclude the increments from estimation while keeping the baseline curve free.
+input$parms$sel_devs_fsh[] <- 0
+input$map_obj$sel_devs_fsh <- factor(rep(NA_integer_, length(input$parms$sel_devs_fsh)))
+```
+
+**Numerical agreement.** Both engines estimated 379 fixed parameters and integrated 120 contrasts. They reached a marginal negative log likelihood of `r fmt(ct$nll[1],9)` in `r ct$iterations[1]` BFGS updates. Across eight fits, the largest absolute gradients were `r sci(max(ct$gradient))` for the fixed parameters and `r sci(max(ct$inner_score))` for the random effects. All conditional and marginal Hessians were positive definite. The smallest marginal eigenvalue was `r fmt(min(ct$min_eigen),6)`.
+
+The largest absolute differences were `r sci(max(cdiff$fixed))` in fixed estimates and `r sci(max(cdiff$mode))` in conditional modes. The maximum relative differences in standard errors were `r sci(max(cdiff$fixed_se_relative))` for fixed parameters, `r sci(max(cdiff$recruitment_se_relative))` for annual recruitment and `r sci(max(cdiff$fishing_se_relative))` for annual mean F. An independent RTMB reporting calculation checked the annual estimates, variance components, common selectivity curve, biomass, catch and their standard errors. The largest relative discrepancy was `r sci(max(as.matrix(cs$sdreport[,-1]),cs$shape$curve,cs$shape$curve_se))`. We also verified that the same normalized curve reproduced F at age in every year.
+
+[Annual estimates and standard errors (CSV)](constant-annual.csv) · [Common curve by age and standard errors (CSV)](constant-curve.csv) · [Profiles, timings and checks (JSON)](constant.json)

@@ -1,6 +1,6 @@
 ---
 title: "EBS pollock from ADMB to RTMB to Rust"
-description: "Compare RTMB and Rust Laplace fits, timings and uncertainty for eastern Bering Sea pollock with recruitment and fishing mortality as random effects."
+description: "Compare RTMB and Rust fits of eastern Bering Sea pollock and see how fixing fishery selectivity over time changes the estimated variation in fishing mortality."
 title-block-style: none
 lightbox: true
 format:
@@ -209,6 +209,59 @@ stopifnot(identical(vout$quantity,names(metrics)),
 vchange <- get_change(vout$estimate_RTMB,both_est$estimate_centered_RTMB)
 rec_component <- vc |> filter(term=="log_var_rec") |> arrange(match(engine,c("RTMB","Rust")))
 v_speed <- vmed$total[1]/vmed$total[2]
+
+cs <- jsonlite::read_json("constant.json",simplifyVector=TRUE)
+cs_ann <- read.csv("constant-annual.csv")
+cs_curves <- read.csv("constant-curve.csv")
+ct <- cs$timings
+cdiff <- cs$comparisons
+ci_sel <- cs$intervals
+cs_workers <- unique(ct$threads[ct$engine=="Rust"])
+stopifnot(identical(cs$years,v$years),abs(cs$previous-vt$nll[1])<1e-7,
+          cs$fixed==379L,cs$random==120L,cs$increments==708L,cs$curve_coefficients==12L,
+          cs$fixed+cs$increments==v$search_fixed,cs$sigr==1,cs$inner_tol==1e-11,
+          cs$normalization_error<1e-7,cs$grad_error<1e-6,
+          nrow(ct)==8L,all(table(ct$pair,ct$engine)==1L),all(table(ct$position,ct$engine)==2L),
+          min(ct$min_eigen,ct$min_chol)>0,max(ct$gradient,ct$inner_score)<1e-4,
+          length(cs_workers)==1L,cs_workers<=cs$requested_threads,length(unique(ct$iterations))==1L,
+          min(ct$var_F,ct$var_rec,ct$var_F_se,ct$var_rec_se)>0,
+          max(abs(ct$nll-cs$joint_nll-.5*(cs$logdet-cs$random*log(2*pi))))<1e-7,
+          max(cdiff$fixed,cdiff$mode,cdiff$nll)<1e-6,max(cdiff$hessian_scaled)<1e-5,
+          max(as.matrix(cdiff[grepl("relative",names(cdiff))]))<1e-6,
+          max(as.matrix(cs$sdreport[,-1]),as.matrix(cs$shape[,-1]))<1e-6,
+          max(cs$shape$constant,cs$shape$normalized,cs$shape$F_product)<1e-10,
+          min(cs$zero$min_eigen,cs$zero$min_chol)>0,max(cs$zero$gradient,cs$zero$inner)<1e-4,
+          min(cs$zero$increase)>0,max(abs(cs$zero$nll-ct$nll[1]-cs$zero$increase))<1e-6,
+          all(ci_sel$lower>0 & ci_sel$lower<ci_sel$estimate & ci_sel$estimate<ci_sel$upper),
+          nrow(cs$endpoints)==4L,max(cs$endpoints$nll_error)<1e-6,
+          max(abs(cs$endpoints$delta_nll-cs$endpoints$cutoff))<1e-5,
+          max(cs$endpoints$gradient_error,cs$endpoints$max_gradient)<1e-4,
+          min(cs$profile_points$min_chol,cs$profile_points$other_variance)>0,
+          max(cs$profile_points$max_gradient,cs$profile_points$inner_score)<1e-4,
+          all(cs$profile_points$delta_nll>=-1e-7),
+          nrow(cs_ann)==122L,all(table(cs_ann$year,cs_ann$engine)==1L),
+          nrow(cs_curves)==30L,all(table(cs_curves$age,cs_curves$engine)==1L),
+          max(abs(as.matrix(cs_curves[,-1])-as.matrix(cs$curves[,-1])))<1e-9)
+cs_engine <- function(d,key) d |> filter(engine==key) |> select(-engine)
+cr <- cs_engine(cs_ann,"RTMB")
+cu <- cs_engine(cs_ann,"Rust")
+old_f <- cs_engine(va,"RTMB")
+stopifnot(identical(cr$year,1964:2024),identical(cr$year,cu$year),identical(cr$year,old_f$year),
+          max(abs(as.matrix(cr[,-1])/as.matrix(cu[,-1])-1))<1e-6)
+cmed <- ct |> group_by(engine) |>
+  summarise(across(c(setup,optimize,hessian,checks,outputs,total),median)) |>
+  arrange(match(engine,c("RTMB","Rust")))
+cs_est <- cs$estimates |>
+  mutate(across(c(estimate,se),~if_else(quantity=="recruitment",.x/1000,.x))) |>
+  tidyr::pivot_wider(names_from=engine,values_from=c(estimate,se)) |>
+  arrange(match(quantity,names(metrics)))
+cs_change <- get_change(cs_est$estimate_RTMB,vout$estimate_RTMB)
+cs_r <- cs_engine(cs$components,"RTMB")
+cs_u <- cs_engine(cs$components,"Rust")
+stopifnot(identical(cs_r$term,c("log_var_rec","log_var_F")),identical(cs_r$term,cs_u$term),
+          identical(cs_r$term,ci_sel$parameter),identical(cs_est$quantity,names(metrics)),
+          max(abs(cs_r$variance-ci_sel$estimate))<1e-7,
+          max(abs(cs_est$se_RTMB/cs_est$se_Rust-1))<1e-6)
 ```
 
 ::: {.bridge-story}
@@ -219,12 +272,12 @@ v_speed <- vmed$total[1]/vmed$total[2]
 
 # ADMB → RTMB → Rust {#pollock-bridge .unlisted .unnumbered}
 
-Both engines estimated **zero year-to-year variance in mean fishing mortality**. Mortality at individual ages still varied. The median full fit took **`r fmt(vmed$total[1])` seconds in RTMB** and **`r fmt(vmed$total[2])` seconds in Rust** with eight workers on the Hessian. [See the variance estimates and uncertainty](#estimated-variances).
+With one fishery selectivity curve for all 61 years, the estimated variance of the centered log fishing mortality contrasts rose from **zero to `r fmt(cs_r$variance[2],3)`**. Rust and RTMB agreed on the estimates and standard errors. The median fit took **`r fmt(cmed$total[2])` seconds in Rust** and **`r fmt(cmed$total[1])` seconds in RTMB**. [See the constant selectivity test](#constant-selectivity).
 
 :::
 
 ::: {.bridge-links}
-[Model history](#history) [Estimates](#estimates) [Fit times](#timing) [Recruitment as a random effect](#recruitment) [Hessian timing](#laplace-timing) [Recruitment and F](#joint-effects) [Centered deviations](#centered-effects) [Estimated variances](#estimated-variances) [Methods and data](#methods)
+[Model history](#history) [Estimates](#estimates) [Fit times](#timing) [Recruitment as a random effect](#recruitment) [Hessian timing](#laplace-timing) [Recruitment and F](#joint-effects) [Centered deviations](#centered-effects) [Estimated variances](#estimated-variances) [Constant selectivity](#constant-selectivity) [Methods and data](#methods)
 :::
 
 ## From the ADMB template to a Rust fit {#history}
@@ -475,6 +528,8 @@ We separately recomputed the RTMB marginal Hessian and ran `RTMB::sdreport()`. T
 {{< include _joint.qmd >}}
 
 {{< include _variances.qmd >}}
+
+{{< include _constant.qmd >}}
 
 ## Methods and data {#methods}
 

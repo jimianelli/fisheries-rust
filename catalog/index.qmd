@@ -121,11 +121,12 @@ lightbox: true
           <a href="./pollock-bridge/#laplace-timing">Hessian timing</a>
           <a href="./pollock-bridge/#joint-effects">Recruitment and fishing mortality</a>
           <a href="./pollock-bridge/#estimated-variances">Estimated variances</a>
+          <a href="./pollock-bridge/#constant-selectivity">Constant selectivity</a>
         </div>
       </div>
       <div class="project-evidence">
         <h3>What’s been tested</h3>
-        <p>RTMB and Rust agreed on recruitment variability and both estimated zero variance for annual mean fishing mortality. Compare fit times, standard errors and likelihood profiles for the 1964–2024 model.</p>
+        <p>Both engines estimated positive year-to-year variation in fishing mortality with one selectivity curve for 1964–2024. Allowing the curve to vary by year brought that variance to zero.</p>
       </div>
     </article>
 

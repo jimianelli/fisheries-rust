@@ -39,6 +39,16 @@ Rscript --vanilla ../rtmb-engine-probe/profile-pm-variances.R ../rtmb-engine-pro
 Rscript --vanilla scripts/summarize_variances.R ../rtmb-engine-probe/results/pm-variances.rds ../rtmb-engine-probe/results/pm-variance-check.rds ../rtmb-engine-probe/results/pm-profiles.rds ../rtmb-engine-probe/results/pm-centered.rds
 ```
 
+Fit the centered model with one estimated fishery selectivity curve across years. Check the annual quantities, profile both variances and refit the exact zero F variance case. The export also uses the time-varying fit above.
+
+```sh
+Rscript --vanilla ../rtmb-engine-probe/fit-pm-constant.R ../rtmb-engine-probe/results/pm-constant.rds 4 8
+Rscript --vanilla ../rtmb-engine-probe/check-pm-constant.R ../rtmb-engine-probe/results/pm-constant.rds ../rtmb-engine-probe/results/pm-constant-check.rds
+Rscript --vanilla ../rtmb-engine-probe/profile-pm-constant.R ../rtmb-engine-probe/results/pm-constant.rds ../rtmb-engine-probe/results/pm-constant-profiles.rds
+Rscript --vanilla ../rtmb-engine-probe/check-pm-constant-zero.R ../rtmb-engine-probe/results/pm-constant.rds ../rtmb-engine-probe/results/pm-constant-zero.rds
+Rscript --vanilla scripts/summarize_constant.R ../rtmb-engine-probe/results/pm-constant.rds ../rtmb-engine-probe/results/pm-constant-check.rds ../rtmb-engine-probe/results/pm-constant-profiles.rds ../rtmb-engine-probe/results/pm-constant-zero.rds ../rtmb-engine-probe/results/pm-variances.rds
+```
+
 Render and stage the site files together.
 
 ```sh
@@ -49,6 +59,7 @@ cp catalog/pollock-bridge/benchmark.json pollock-bridge/benchmark.json
 cp catalog/pollock-bridge/recruitment.json pollock-bridge/recruitment.json
 cp catalog/pollock-bridge/joint.json catalog/pollock-bridge/annual-recruitment-f.csv pollock-bridge/
 cp catalog/pollock-bridge/variances.json catalog/pollock-bridge/estimated-annual.csv pollock-bridge/
+cp catalog/pollock-bridge/constant.json catalog/pollock-bridge/constant-annual.csv catalog/pollock-bridge/constant-curve.csv pollock-bridge/
 open index.html
 ```
 

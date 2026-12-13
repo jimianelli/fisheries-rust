@@ -11,6 +11,9 @@ project:
     - pollock-bridge/annual-recruitment-f.csv
     - pollock-bridge/variances.json
     - pollock-bridge/estimated-annual.csv
+    - pollock-bridge/constant.json
+    - pollock-bridge/constant-annual.csv
+    - pollock-bridge/constant-curve.csv
 lightbox: true
 website:
   title: "Fisheries Rust"
