@@ -1,8 +1,23 @@
 # Run from the catalog repository after the two pollock benchmarks.
 args <- commandArgs(trailingOnly=TRUE)
-if (length(args)!=2L) stop("Supply the Laplace and original fixed-effect fit RDS paths")
+if (length(args)!=3L) stop("Supply the Laplace, original fixed-effect and sdreport check RDS paths")
 run <- readRDS(args[1])
 original <- readRDS(args[2])
+proof <- readRDS(args[3])
+variants <- c("RTMB","Rust_FD","Rust_1","Rust")
+trials <- run$all_runs
+stopifnot(isTRUE(proof$pd),identical(unname(tools::sha256sum(args[1])),proof$fit_digest),
+          setequal(proof$results$engine,variants),max(as.matrix(proof$results[,-1]))<1e-6,
+          nrow(trials)==16L,setequal(trials$engine,variants),
+          all(table(trials$engine,trials$run_order)==1L),
+          all(table(trials$pair,trials$engine)==1L),all(trials$hessian>0),
+          all(trials$hessian<=trials$curvature),all(trials$gradient<1e-6),
+          min(trials$min_chol)>0,min(trials$min_eigen)>0,all(trials$inner_score<1e-4),
+          all(trials$method==ifelse(trials$engine %in% c("Rust","Rust_1"),"ad","difference")),
+          all(trials$threads==ifelse(trials$engine=="Rust",run$threads,1L)),
+          max(trials$asymmetry[trials$method=="ad"])<1e-6,
+          max(run$control_checks$hessian_scaled)<1e-5,
+          identical(run$fits$Rust$output,run$fits$Rust_1$output))
 rust <- run$fits$Rust
 ref <- run$fits$RTMB
 fixed <- original$fits$RTMB
@@ -42,8 +57,10 @@ summary_data <- list(
   sparse=rust$sparse[c("derivatives","graph_nodes","random","lower_nnz","cholesky_nnz",
                        "factorization","symbolic_factorization","solver")],
   joint_nll=ref$joint_nll, logdet=ref$logdet, refits=run$timings,
+  threads=run$threads, control_runs=subset(trials,is.na(position),select=-position),
+  control_checks=run$control_checks, sdreport_relative=proof$results,
   discrepancies=run$comparisons, estimates=do.call(rbind,estimates),
   recruitment_units="millions of age-1 fish", recruitment=annual
 )
 jsonlite::write_json(summary_data,"catalog/pollock-bridge/recruitment.json",
-                     pretty=TRUE,auto_unbox=TRUE,digits=NA)
+                     pretty=TRUE,auto_unbox=TRUE,digits=NA,na="null")

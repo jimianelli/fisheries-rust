@@ -2745,11 +2745,12 @@ opacity: .56;
           <a href="./pollock-bridge/">Read the case study</a>
           <a href="./pollock-bridge/#timing">Fixed effects</a>
           <a href="./pollock-bridge/#recruitment">Laplace fits</a>
+          <a href="./pollock-bridge/#laplace-timing">Hessian timing</a>
         </div>
       </div>
       <div class="project-evidence">
         <h3 class="anchored">What’s been tested</h3>
-        <p>RTMB and Rust agreed on biomass, catch and uncertainty with 1,205 fixed parameters. A second comparison integrates 61 annual recruitment deviations as random effects and times the full Laplace fit.</p>
+        <p>With 61 annual recruitment effects integrated, the full fit took 41.698 seconds in RTMB and 3.215 seconds with eight Rust workers on the Hessian. Both engines agreed on biomass, catch, recruitment and standard errors.</p>
       </div>
     </article>
 

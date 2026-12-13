@@ -10,11 +10,13 @@ The private wiki brings together [sdmRust](https://github.com/jimianelli/fisheri
 
 Edit the entries in `catalog/index.qmd` and the pollock bridge case study in `catalog/pollock-bridge/index.qmd`. The case study reads checked fixed-effect results from `benchmark.json` and the Laplace fits and annual age-1 estimates from `recruitment.json`. Rendering uses the R packages jsonlite, dplyr, tidyr, gt, ggplot2, ggthemes and knitr.
 
-To refresh the summaries after repeating the paired fits with the standalone pollock runners, use the following commands from this repository. The bundled JSON files suffice for rendering.
+To refresh the summaries with the standalone pollock runners, use the following commands from this repository. Four rounds rotate RTMB, Rust with gradient differences, and direct Rust derivatives using one and eight workers. The script checks the independent RTMB standard errors against the same saved run. The bundled JSON files suffice for rendering.
 
 ```sh
 Rscript --vanilla scripts/summarize_pollock.R ../rtmb-engine-probe/results/pm-fit.rds
-Rscript --vanilla scripts/summarize_recruitment.R ../rtmb-engine-probe/results/pm-laplace.rds ../rtmb-engine-probe/results/pm-fit.rds
+Rscript --vanilla ../rtmb-engine-probe/fit-pm-laplace.R ../rtmb-engine-probe/results/pm-laplace.rds 4 8
+Rscript --vanilla ../rtmb-engine-probe/check-pm-laplace.R ../rtmb-engine-probe/results/pm-laplace.rds ../rtmb-engine-probe/results/pm-laplace-check.rds
+Rscript --vanilla scripts/summarize_recruitment.R ../rtmb-engine-probe/results/pm-laplace.rds ../rtmb-engine-probe/results/pm-fit.rds ../rtmb-engine-probe/results/pm-laplace-check.rds
 ```
 
 Render and stage the site files together.

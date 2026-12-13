@@ -63,11 +63,28 @@ stopifnot(lap$fixed_parameters==1144L, lap$random_effects==61L,
           max(diffs$fixed_se_relative)<1e-6,max(diffs$recruitment_se_relative)<1e-6,
           max(diffs$derived_relative)<1e-6,lap$sparse$lower_nnz==61L*62L/2,
           lap$sparse$derivatives=="graph",lap$sparse$factorization=="Rust")
-lap_time <- lr |>
-  mutate(prepare=capture+setup, through_fit=prepare+optimize) |>
+all_fits <- bind_rows(lr,lap$control_runs)
+variant <- c("RTMB","Rust_FD","Rust_1","Rust")
+stopifnot(nrow(all_fits)==16L,all(table(all_fits$engine,all_fits$run_order)==1L),
+          all(table(all_fits$engine,all_fits$pair)==1L),setequal(all_fits$engine,variant),
+          all(all_fits$iterations==17L),all(all_fits$hessian>0),
+          all(all_fits$curvature>=all_fits$hessian),max(all_fits$gradient)<1e-6,
+          min(all_fits$min_eigen)>0,min(all_fits$min_chol)>0,
+          max(all_fits$inner_score)<1e-4,lap$threads==8L,
+          all(all_fits$threads==ifelse(all_fits$engine=="Rust",lap$threads,1L)),
+          max(all_fits$asymmetry[all_fits$method=="ad"])<1e-6,
+          max(lap$control_checks$hessian_scaled)<1e-5,
+          max(as.matrix(lap$sdreport_relative[,-1]))<1e-6)
+stages <- all_fits |>
+  mutate(prepare=capture+setup,through_fit=prepare+optimize,
+         checks=curvature-hessian) |>
   group_by(engine) |>
-  summarise(across(c(prepare,optimize,through_fit,curvature,outputs,total),median)) |>
-  arrange(match(engine,c("RTMB","Rust")))
+  summarise(across(c(prepare,optimize,through_fit,hessian,checks,curvature,outputs,total),median)) |>
+  arrange(match(engine,variant))
+lap_time <- filter(stages,engine %in% c("RTMB","Rust"))
+hess <- setNames(stages$hessian,stages$engine)
+full <- setNames(stages$total,stages$engine)
+independent_error <- max(as.matrix(filter(lap$sdreport_relative,engine=="Rust")[,-1]))
 stopifnot(identical(lap_time$engine,c("RTMB","Rust")))
 speed <- lap_time$total[1]/lap_time$total[2]
 lap_est <- lap$estimates |>
@@ -90,12 +107,12 @@ high <- annual[which.max(annual$change),]
 
 # ADMB → RTMB → Rust {#pollock-bridge .unlisted .unnumbered}
 
-RTMB and Rust agreed on spawning biomass, catch and recruitment in both experiments. With recruitment fitted as fixed effects, the median complete fit took **`r fmt(times["RTMB"])` seconds in RTMB and `r fmt(times["Rust"])` seconds in Rust**. With 61 recruitment effects integrated by Laplace approximation, those times were **`r fmt(lap_time$total[1])` and `r fmt(lap_time$total[2])` seconds**, respectively.
+RTMB and Rust agreed on spawning biomass, catch and recruitment in both experiments. With recruitment fitted as fixed effects, the median complete fit took **`r fmt(times["RTMB"])` seconds in RTMB and `r fmt(times["Rust"])` seconds in Rust**. With 61 recruitment effects integrated by Laplace approximation, the full fit took **`r fmt(full["RTMB"],3)` seconds in RTMB and `r fmt(full["Rust"],3)` seconds in Rust** using eight workers for the Rust Hessian.
 
 :::
 
 ::: {.bridge-links}
-[Model history](#history) [Estimates](#estimates) [Fit times](#timing) [Recruitment as a random effect](#recruitment) [Methods and data](#methods)
+[Model history](#history) [Estimates](#estimates) [Fit times](#timing) [Recruitment as a random effect](#recruitment) [Hessian timing](#laplace-timing) [Methods and data](#methods)
 :::
 
 ## From the ADMB template to a Rust fit {#history}
@@ -175,7 +192,7 @@ med |>
 
 ## Recruitment as a random effect {#recruitment}
 
-Both engines estimated **`r fmt(tail(annual$RTMB,1)/1000,2)` billion age-1 fish** in 2024, with a standard error of `r fmt(tail(annual$RTMB_se,1)/1000,2)` billion. The complete Laplace fit took **`r fmt(lap_time$total[1])` seconds with RTMB** and **`r fmt(lap_time$total[2])` seconds with Rust**. The largest time saving came from calculating the uncertainty of the fitted parameters.
+Both engines estimated **`r fmt(tail(annual$RTMB,1)/1000,2)` billion age-1 fish** in 2024, with a standard error of `r fmt(tail(annual$RTMB_se,1)/1000,2)` billion. The complete Laplace fit took **`r fmt(full["RTMB"],3)` seconds with RTMB** and **`r fmt(full["Rust"],3)` seconds with Rust** using eight workers for the marginal Hessian. [See the single-worker and parallel timings.](#laplace-timing)
 
 ### What changed in the pollock model?
 
@@ -257,32 +274,91 @@ ggplot(plot_data,aes(year,y)) +
         text=element_text(colour="#14283a"))
 ```
 
-### Where the Laplace fit spends time {#laplace-timing}
+### How much time did the new Hessian save? {#laplace-timing}
 
-Rust used **`r fmt(100*(1-1/speed),1)`% less time** overall (a `r fmt(speed)`× speedup). Through the last optimizer step, including setup, the median was `r fmt(lap_time$through_fit[1])` seconds in RTMB and `r fmt(lap_time$through_fit[2])` seconds with Rust. The main expense came afterward. Calculating the marginal Hessian for standard errors required **2,288 additional gradient evaluations** per fit, perturbing each of the 1,144 fixed parameters in both directions.
+The marginal Hessian measures how sharply the fitted objective curves around the fixed-parameter estimates. It determines the covariance used for standard errors. In the original Rust calculation, the optimizer finished quickly and the Hessian dominated the rest of the fit.
+
+With **one worker**, direct differentiation cut the median Rust Hessian time from **`r fmt(hess["Rust_FD"])` to `r fmt(hess["Rust_1"])` seconds**. With **eight workers**, it took **`r fmt(hess["Rust"])` seconds**. These two steps yielded a `r fmt(hess["Rust_FD"]/hess["Rust_1"],1)`× gain from changing the calculation and a further `r fmt(hess["Rust_1"]/hess["Rust"],1)`× gain from parallel execution. Together they made the Hessian **`r fmt(hess["Rust_FD"]/hess["Rust"],1)`× as fast as the earlier Rust method**. Both worker counts produced identical Hessian matrices in every round.
+
+```{r}
+#| label: fig-hessian
+#| fig-cap: "Median elapsed seconds in four balanced rounds. The dots show the four individual runs. Complete fits include all model setup, estimation, standard errors and output checks. Only the final Rust Hessian used multiple workers."
+#| fig-alt: "Direct differentiation on one worker reduced the Rust Hessian time relative to gradient differences. Eight workers further reduced it. The full RTMB fit took longest."
+#| fig-width: 8
+#| fig-height: 4.5
+#| fig-dpi: 160
+timing_plot <- function(x) {
+  x |>
+    mutate(row=5-match(engine,variant)) |>
+    tidyr::pivot_longer(c(hessian,total),names_to="stage",values_to="seconds") |>
+    mutate(stage=factor(stage,levels=c("hessian","total"),
+                        labels=c("Marginal Hessian","Complete fit")))
+}
+summary_plot <- timing_plot(stages)
+individual <- timing_plot(all_fits)
+ggplot(summary_plot,aes(y=row,x=seconds)) +
+  geom_col(aes(fill=engine),width=.56,orientation="y",show.legend=FALSE) +
+  geom_point(data=individual,aes(y=row+(pair-2.5)*.12),size=1.65,shape=21,
+             fill="white",colour="#14283a",stroke=.4) +
+  geom_text(aes(label=sprintf("%.3f",seconds)),hjust=-.45,size=3.7,
+            colour="#14283a",fontface="bold") +
+  facet_wrap(~stage,nrow=1) +
+  scale_fill_manual(values=c(RTMB="#d89b72",Rust_FD="#9cbbc4",Rust_1="#5198a0",Rust="#065e68")) +
+  scale_x_continuous(limits=c(0,1.36*max(individual$seconds)),expand=c(0,0),
+                     breaks=seq(0,40,10)) +
+  scale_y_continuous(breaks=4:1,limits=c(.47,4.53),
+                     labels=c("RTMB\ngradient differences","Rust\ngradient differences",
+                              "Rust direct AD\n1 worker","Rust direct AD\n8 workers")) +
+  labs(x="Elapsed seconds",y=NULL) +
+  ggthemes::theme_few(base_size=12) +
+  theme(panel.border=element_blank(),axis.ticks.y=element_blank(),
+        panel.grid.major.x=element_line(colour="#e0eaee"),
+        strip.background=element_blank(),strip.text=element_text(hjust=0,face="bold"),
+        text=element_text(colour="#14283a"))
+```
+
+**For the complete fit**, the Rust median fell from `r fmt(full["Rust_FD"],3)` to `r fmt(full["Rust"],3)` seconds. RTMB took `r fmt(full["RTMB"],3)` seconds. The complete fit was **`r fmt(full["Rust_FD"]/full["Rust"],1)`× as fast as the earlier Rust method** and **`r fmt(speed,1)`× as fast as RTMB** on this machine. Through the last optimizer step, including setup, the medians were `r fmt(lap_time$through_fit[1])` seconds for RTMB and `r fmt(lap_time$through_fit[2])` seconds for Rust.
 
 ```{r}
 #| label: tbl-laplace-time
-#| tbl-cap: "Median elapsed seconds across four Laplace fits per engine. Each row uses its own median. The complete fit includes model capture, optimization, uncertainty and output checks."
+#| tbl-cap: "Median seconds by stage. The Hessian row isolates matrix construction. The checks cover the objective and eigenvalues. Each total is the median of four complete fits."
+fields <- c("prepare","optimize","hessian","checks","outputs","total")
 data.frame(
-  stage=c("Record model and prepare engine","Optimize","Marginal Hessian and checks",
-          "Standard errors and outputs","Complete fit"),
-  RTMB=unlist(lap_time[1,c("prepare","optimize","curvature","outputs","total")]),
-  Rust=unlist(lap_time[2,c("prepare","optimize","curvature","outputs","total")]),
-  row.names=NULL
+  stage=c("Prepare model","Optimize","Marginal Hessian","Checks",
+          "SEs and outputs","Complete fit"),
+  RTMB=unlist(stages[1,fields]),Rust_FD=unlist(stages[2,fields]),
+  Rust_1=unlist(stages[3,fields]),Rust=unlist(stages[4,fields]),row.names=NULL
 ) |>
   gt() |>
-  cols_label(stage="Stage") |>
-  fmt_number(columns=c(RTMB,Rust),decimals=3) |>
-  tab_style(style=cell_text(weight="bold"),locations=cells_body(rows=5)) |>
+  tab_spanner(label="Gradient differences",columns=c(RTMB,Rust_FD)) |>
+  tab_spanner(label="Rust direct AD",columns=c(Rust_1,Rust)) |>
+  cols_label(stage="Stage",Rust_FD="Rust",Rust_1="1 worker",Rust="8 workers") |>
+  fmt_number(columns=-stage,decimals=3) |>
+  tab_style(style=cell_text(weight="bold"),locations=cells_body(rows=c(3,6))) |>
   tab_options(table.width=pct(100),table.font.size=px(15),data_row.padding=px(9))
 ```
 
-The recruitment Hessian is dense. All `r fmt(lap$sparse$lower_nnz,0)` possible entries in its lower triangle are present. Rust reused a graph of `r fmt(lap$sparse$graph_nodes,0)` derivative operations and performed the numerical Cholesky factorization after CHOLMOD determined the ordering. The times measure the whole calculation at each stage. This case offers little opportunity to save work by skipping zero entries.
+### How Rust differentiates the Laplace fit {#marginal-hessian}
 
-**Convergence checks.** Across eight fits the largest absolute gradient was `r sci(max(lr$gradient))` for fixed parameters and `r sci(max(lr$inner_score))` for recruitment at its conditional mode. Every conditional Hessian passed Cholesky factorization. Every marginal Hessian was positive definite, with a minimum eigenvalue of `r fmt(min(lr$min_eigen),6)`. Reconstructing each marginal objective from the joint likelihood and the log determinant also reproduced the optimizer's value within 10⁻⁷.
+In the reference calculation, RTMB and the earlier Rust method perturb each of the 1,144 fixed parameters in both directions. This requires **2,288 additional evaluations of the marginal gradient**. Each evaluation can require another search for the conditional recruitment history.
 
-As a separate check, we recomputed the RTMB marginal Hessian and used `RTMB::sdreport()` to verify the 2024 spawning biomass, all 61 recruitment estimates and their standard errors, and the fixed and log recruitment standard errors. Both engines agreed with that check to within one part per million. Repeating the original fixed-effect fit with RTMB 3.0 also reproduced its archived estimates and standard errors.
+The new Rust method works at the fitted solution. It first calculates how each conditional recruitment estimate would move with each fixed parameter. Automatic differentiation (AD) then carries those changes through the likelihood, the Cholesky factorization and the log determinant. Rust processes four directions together and can split these groups across workers. This keeps both the effect of shifting recruitment and the curvature adjustment from Laplace integration.
+
+```r
+# theta contains the fitted fixed parameters in the mapped RTMB order.
+H <- rust$marginal_hessian(theta, method = "ad", threads = 8L)
+rust$marginal_info()
+```
+
+The same interface works for other mapped RTMB objectives with random effects. Direct differentiation requires a smooth likelihood with derivatives through fourth order. Direct AD requires a retained random-effect Hessian graph with a diagonal or native Rust factorization. The default `method = "auto"` uses central differences when the solver lacks that graph or factorization. The default worker count is one.
+
+**Does this apply beyond pollock?** At the saved solution for the state-space assessment model (SAM), the same method handled 650 random effects and 16 fixed parameters. Rust produced identical Hessians on one and four workers. The maximum relative difference from RTMB in a fixed-parameter standard error was 1.14 × 10⁻⁸. Speedups will vary with the model and hardware.
+
+The 61 × 61 recruitment Hessian has all `r fmt(lap$sparse$lower_nnz,0)` possible lower-triangle entries. This dense block leaves little opportunity to skip zero entries. Rust reuses a graph of `r fmt(lap$sparse$graph_nodes,0)` derivative operations, with CHOLMOD choosing the initial ordering. The much larger 1,144 × 1,144 marginal Hessian is the matrix timed above.
+
+**Convergence and uncertainty.** Across all 16 fits, the largest absolute gradients were `r sci(max(all_fits$gradient))` for fixed parameters and `r sci(max(all_fits$inner_score))` for recruitment at its conditional mode. Every conditional Hessian passed Cholesky factorization. All marginal Hessians were positive definite, with a minimum eigenvalue of `r fmt(min(all_fits$min_eigen),6)`. Each reconstructed marginal objective agreed with the optimizer within 10⁻⁷.
+
+We separately recomputed the RTMB marginal Hessian and ran `RTMB::sdreport()`. The largest relative difference for the new Rust calculation was **`r sci(independent_error)`** across 2024 spawning biomass, 61 annual recruitment estimates, their standard errors, and all fixed and log recruitment standard errors. The paired fits also checked predicted catch and its standard error.
 
 ## Methods and data {#methods}
 
@@ -290,10 +366,10 @@ As a separate check, we recomputed the RTMB marginal Hessian and used `RTMB::sdr
 
 The original paired runs used R `r test$versions$R`, RTMB `r test$versions$RTMB`, TMB `r test$versions$TMB` and `r test$versions$Rust` on Apple silicon. The comparison uses the restored September 2025 source at revision `0427907f`. The benchmark records include execution order, times in seconds, gradients, curvature, model outputs and numerical differences. [Benchmark records (JSON)](benchmark.json) · [Source history and checksums](https://github.com/jimianelli/rtmb_ebswp/blob/0427907f176b9aa251e6669746416b51d98b9347/BRIDGE_PROVENANCE.md) · [AFSC model register](https://afsc-assessments.github.io/EBS_pollock_stock_assessment/#exact-admbrtmb-bridge)
 
-**Recruitment as a random effect.** The four new pairs used R `r lap$versions$R`, RTMB `r lap$versions$RTMB`, TMB `r lap$versions$TMB` and `r lap$versions$Rust` on Apple silicon. Each engine ran first twice. The one-time Rust build took `r fmt(lap$build_s)` seconds outside the timed runs. Compare speeds within each experiment because the fitting procedure and software versions changed between experiments.
+**Recruitment as a random effect.** The four timing rounds used R `r lap$versions$R`, RTMB `r lap$versions$RTMB`, TMB `r lap$versions$TMB` and `r lap$versions$Rust` on Apple silicon. Each round included RTMB, Rust with gradient differences and direct Rust AD with one and eight workers. Each version occupied each position once across the four rounds. The one-time Rust build took `r fmt(lap$build_s)` seconds outside the timed runs. Compare speeds within each experiment because the fitting procedure and software versions changed between experiments.
 
-Each pair started from the archived recruitment values and the same displaced fixed parameters. We added `0.005 * sin(i)` to fixed parameter `i`, starting at one, and an additional 0.05 to `log_q_ats`. Each engine recorded a fresh RTMB model. Rust import included independent checks against RTMB at the archived vector and halfway to the displaced fixed parameters. The Rust build allowed 2.5 million temporary graph nodes for this model.
+Each round started from the archived recruitment values and the same displaced fixed parameters. We added `0.005 * sin(i)` to fixed parameter `i`, starting at one, and an additional 0.05 to `log_q_ats`. Each engine recorded a fresh RTMB model. Rust import included independent checks against RTMB at the archived vector and halfway to the displaced fixed parameters. The Rust build allowed 2.5 million temporary graph nodes for this model.
 
-Both engines used the same R optimizer. Each scaled its steps using its own initial joint curvature adjusted for the response of recruitment to the fixed parameters. The scale stayed fixed. The line search and convergence checks used the full Laplace objective and its analytic gradient, including the log determinant. We computed the final marginal Hessian by central differences of each engine’s own gradient with a step of 10⁻⁵. The results file contains all paired timings, numerical checks, selected estimates and annual recruitment with standard errors in millions of fish. [Laplace results and recruitment series (JSON)](recruitment.json)
+Both engines used the same R optimizer. Each scaled its steps using its own initial joint curvature adjusted for the response of recruitment to the fixed parameters. The scale stayed fixed. The line search and convergence checks used the full Laplace objective and its analytic gradient, including the log determinant. The RTMB and Rust difference calculations used a step of 10⁻⁵. The direct Rust calculations differentiated the Laplace approximation at the fitted mode. The results file contains all paired timings, numerical checks, selected estimates and annual recruitment with standard errors in millions of fish. [Laplace results and recruitment series (JSON)](recruitment.json)
 
 :::
