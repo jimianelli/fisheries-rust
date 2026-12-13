@@ -106,7 +106,7 @@ lightbox: true
       </div>
     </article>
 
-    <article class="project" data-category="assessments" data-keywords="EBS eastern Bering Sea walleye pollock pm.tpl Rpm.R 2024 fixed effects assessment bridge automatic differentiation benchmark">
+    <article class="project" data-category="assessments" data-keywords="EBS eastern Bering Sea walleye pollock pm.tpl Rpm.R 2024 fixed effects random effects recruitment deviations Laplace assessment bridge automatic differentiation benchmark">
       <div class="project-about">
         <div class="project-title">
           <img class="project-mark bridge-mark" src="marks/r.svg" alt="" width="56" height="56">
@@ -116,12 +116,13 @@ lightbox: true
         <p>Follow the translation of <code>pm.tpl</code> into R and see how two engines fit the same age-structured pollock model.</p>
         <div class="project-links">
           <a href="./pollock-bridge/">Read the case study</a>
-          <a href="./pollock-bridge/#timing">Compare fit times</a>
+          <a href="./pollock-bridge/#timing">Fixed effects</a>
+          <a href="./pollock-bridge/#recruitment">Laplace fits</a>
         </div>
       </div>
       <div class="project-evidence">
         <h3>What’s been tested</h3>
-        <p>RTMB and Rust agreed on 1,205 parameter estimates, spawning biomass, predicted catch and standard errors. Median fit time fell from 3.24 to 2.42 seconds across four paired runs.</p>
+        <p>RTMB and Rust agreed on biomass, catch and uncertainty with 1,205 fixed parameters. A second comparison integrates 61 annual recruitment deviations as random effects and times the full Laplace fit.</p>
       </div>
     </article>
 

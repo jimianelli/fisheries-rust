@@ -4,6 +4,9 @@ project:
   render:
     - index.qmd
     - pollock-bridge/index.qmd
+  resources:
+    - pollock-bridge/benchmark.json
+    - pollock-bridge/recruitment.json
 lightbox: true
 website:
   title: "Fisheries Rust"

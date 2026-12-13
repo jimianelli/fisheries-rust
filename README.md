@@ -8,13 +8,23 @@ The private wiki brings together [sdmRust](https://github.com/jimianelli/fisheri
 
 [Open the catalog](https://jimianelli.github.io/fisheries-rust/). It links to public project documentation and worked examples. The wiki remains the place for detailed development notes.
 
-Edit the entries in `catalog/index.qmd` and the pollock bridge case study in `catalog/pollock-bridge/index.qmd`. The case study reads checked summary statistics from `benchmark.json`. To refresh those statistics after repeating the paired fits, run `Rscript --vanilla scripts/summarize_pollock.R ../rtmb-engine-probe/results/pm-fit.rds`. Rendering uses the R packages jsonlite, dplyr, tidyr, gt, ggplot2, ggthemes and knitr.
+Edit the entries in `catalog/index.qmd` and the pollock bridge case study in `catalog/pollock-bridge/index.qmd`. The case study reads checked fixed-effect results from `benchmark.json` and the Laplace fits and annual age-1 estimates from `recruitment.json`. Rendering uses the R packages jsonlite, dplyr, tidyr, gt, ggplot2, ggthemes and knitr.
+
+To refresh the summaries after repeating the paired fits with the standalone pollock runners, use the following commands from this repository. The bundled JSON files suffice for rendering.
+
+```sh
+Rscript --vanilla scripts/summarize_pollock.R ../rtmb-engine-probe/results/pm-fit.rds
+Rscript --vanilla scripts/summarize_recruitment.R ../rtmb-engine-probe/results/pm-laplace.rds ../rtmb-engine-probe/results/pm-fit.rds
+```
+
+Render and stage the site files together.
 
 ```sh
 quarto render catalog
 cp catalog/_site/index.html index.html
 cp catalog/_site/pollock-bridge/index.html pollock-bridge/index.html
 cp catalog/pollock-bridge/benchmark.json pollock-bridge/benchmark.json
+cp catalog/pollock-bridge/recruitment.json pollock-bridge/recruitment.json
 open index.html
 ```
 
