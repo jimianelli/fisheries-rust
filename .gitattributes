@@ -1,4 +1,5 @@
 /index.html linguist-generated=true -whitespace
+/pollock-bridge/index.html linguist-generated=true -whitespace
 
 # Vendor logo downloads retain their original line endings.
 catalog/marks/*.svg whitespace=cr-at-eol

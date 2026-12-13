@@ -1,0 +1,143 @@
+---
+title: "EBS pollock from ADMB to RTMB to Rust"
+description: "A comparison of 1,205 fitted parameters, uncertainty and runtime for the 2024 eastern Bering Sea pollock model."
+title-block-style: none
+lightbox: true
+format:
+  html:
+    include-before-body: ../return-tab.html
+    css: bridge.css
+    code-copy: true
+execute:
+  echo: false
+  message: false
+  warning: true
+---
+
+```{r}
+#| label: check-pollock-results
+#| include: false
+library(dplyr)
+library(ggplot2)
+library(gt)
+test <- jsonlite::read_json("benchmark.json", simplifyVector=TRUE)
+runs <- test$refits
+errors <- test$discrepancies
+archive <- unlist(test$archived_errors_pct)
+stopifnot(nrow(runs)==8L, all(table(runs$pair,runs$engine)==1L),
+          all(table(runs$engine,runs$position)==2L), all(runs$iterations==3L),
+          max(runs$gradient)<1e-4, min(runs$min_eigen)>0,
+          nrow(errors)==4L, max(errors$nll)<1e-7, max(errors$parameter)<1e-6,
+          max(errors$gradient)<1e-6, max(errors$hessian)<1e-5,
+          max(errors$se_relative)<1e-6, max(errors$derived_relative)<1e-6,
+          length(archive)==26L, max(archive)<=0.0006,
+          identical(names(which.max(archive)), "sel_fsh"),
+          max(abs(runs$nll-7940.71590225172))<1e-7,
+          all(table(test$estimates$quantity,test$estimates$engine)==1L))
+med <- runs |>
+  group_by(engine) |>
+  summarise(across(c(capture,import_validate,optimize,diagnostics,total),median))
+times <- setNames(med$total,med$engine)
+fmt <- function(x,digits=2) formatC(unname(x),format="f",digits=digits,big.mark=",")
+sci <- function(x) sprintf("%.2g", x)
+saving <- 100*(1-times["Rust"]/times["RTMB"])
+```
+
+::: {.bridge-story}
+
+::: {.bridge-intro}
+
+[Eastern Bering Sea pollock · 2024 model]{.bridge-kicker}
+
+# ADMB → RTMB → Rust {#pollock-bridge .unlisted .unnumbered}
+
+The same pollock likelihood took **`r fmt(times["RTMB"])` seconds in RTMB** and **`r fmt(times["Rust"])` seconds with Rust** per complete fit. Both engines recovered the same spawning biomass, catch and standard errors to the precision shown below.
+
+:::
+
+::: {.bridge-links}
+[Model history](#history) [Estimates](#estimates) [Fit times](#timing) [Methods and data](#methods)
+:::
+
+## From the ADMB template to a Rust fit {#history}
+
+The first comparison asked whether the R translation reproduced the archived ADMB calculations. The second asked whether changing the engine that evaluates the R model affected estimates or runtime.
+
+**ADMB → RTMB.** The September 2025 comparison used a version of `pm.tpl` prepared for the bridge. The authors adjusted the fishery selectivity penalty and the way annual deviations enter the model. They translated the 2024 configuration into `Rpm.R`, covering `r test$years[1]`–`r test$years[2]` and `r test$ages` ages. The historical comparison uses those paired files. [Assessment history](https://noaa-afsc.github.io/EBS_pollock/doc/Sept_2025.html) · [Paired ADMB template](https://github.com/jimianelli/rtmb_ebswp/blob/0427907f176b9aa251e6669746416b51d98b9347/admb/runs/for_rtmb/pm.tpl) · [RTMB likelihood](https://github.com/jimianelli/rtmb_ebswp/blob/0427907f176b9aa251e6669746416b51d98b9347/R/Rpm.R)
+
+At the archived ADMB parameter values, the R implementation reproduced 26 reported quantities, including abundance at age, survival, fishery catch and survey predictions. The largest difference was **`r fmt(max(archive),6)`%** for fishery selectivity. The objective printed as `r fmt(test$admb_report_nll)` in the ADMB report. The higher-precision parameter file and the RTMB calculation both give `r fmt(test$initial$archived_nll,9)`. [ADMB parameter file](https://github.com/jimianelli/rtmb_ebswp/blob/0427907f176b9aa251e6669746416b51d98b9347/admb/runs/for_rtmb/pm.par) · [Archived comparison criteria](https://github.com/jimianelli/rtmb_ebswp/blob/0427907f176b9aa251e6669746416b51d98b9347/tests/test_sept_2025_bridge.R)
+
+**RTMB → Rust.** RTMB recorded the R likelihood as a sequence of `r fmt(test$nodes,0)` operations. A C++ adapter exported the operations, their dependencies and the parameter order. Rust replayed that sequence and differentiated it to supply the optimizer with a gradient and a Hessian. The pollock model required support for raising a value to a power, which occurred `r fmt(test$powers,0)` times. The implementation handles that operation for other models, too.
+
+The original parameter map leaves **`r fmt(test$parameters,0)` free fixed effects**, including annual deviations. This case tests a full fixed-effect Hessian and the resulting uncertainty estimates. Random-effect integration falls outside this comparison. The separate [pRUStAM walkthrough](https://jimianelli.github.io/pRUStAM/model26-walkthrough.html) follows Model 26.0 against Rceattle and TMB.
+
+## Did both engines recover the same assessment quantities? {#estimates}
+
+Both fits started from the same deliberately displaced values. The largest gradient component at that starting point was `r fmt(test$initial$start_score)`. In all eight fits, three Newton updates took the negative log likelihood from `r fmt(test$initial$start_nll,4)` to **`r fmt(runs$nll[1],9)`**. The maximum difference between corresponding parameter estimates across the four pairs was `r sci(max(errors$parameter))`.
+
+```{r}
+#| label: tbl-estimates
+#| tbl-cap: "Fitted 2024 values and standard errors, in thousand metric tons. Each backend calculated its own uncertainty."
+test$estimates |>
+  mutate(quantity=recode(quantity,SSB="Female spawning biomass",pred_catch="Predicted fishery catch")) |>
+  tidyr::pivot_wider(names_from=engine, values_from=c(estimate,se)) |>
+  select(quantity,estimate_RTMB,se_RTMB,estimate_Rust,se_Rust) |>
+  gt() |>
+  tab_spanner(label="RTMB",columns=c(estimate_RTMB,se_RTMB)) |>
+  tab_spanner(label="Rust",columns=c(estimate_Rust,se_Rust)) |>
+  cols_label(quantity="Quantity",estimate_RTMB="Estimate",estimate_Rust="Estimate",
+             se_RTMB="SE",se_Rust="SE") |>
+  fmt_number(columns=-quantity, decimals=2) |>
+  tab_options(table.width=pct(100),table.font.size=px(15),data_row.padding=px(10))
+```
+
+Each engine calculated how spawning biomass and catch changed with the fitted parameters. Combining those derivatives with the fitted parameter covariance gave the standard errors above. Across all fits the largest absolute gradient component was `r sci(max(runs$gradient))`. Every Hessian was positive definite, with a minimum eigenvalue of `r fmt(min(runs$min_eigen),6)`. The largest relative difference in any parameter standard error was `r sci(max(errors$se_relative))`.
+
+## Where did Rust save time? {#timing}
+
+On this machine, Rust reduced median elapsed time by **`r fmt(saving,1)`%**. Most of the saving came during optimization, where the engines repeatedly calculated derivatives. The one-time Rust bridge build took `r fmt(test$build_s)` seconds before the timed runs. Subsequent fits in the same R session reuse the build.
+
+```{r}
+#| label: fig-pairs
+#| fig-cap: "Elapsed time from model capture through uncertainty calculations. Each line connects two fresh fits made from the same starting vector. The engines alternated which ran first."
+#| fig-alt: "In each of four pairs, the Rust fit took between 2.39 and 2.65 seconds and the RTMB fit took between 3.21 and 3.32 seconds."
+#| fig-width: 7.4
+#| fig-height: 3.2
+#| fig-dpi: 160
+runs |>
+  mutate(row=5-pair) |>
+  ggplot(aes(total,row)) +
+  geom_line(aes(group=pair),colour="#b5c7ce",linewidth=1.1) +
+  geom_point(aes(colour=engine,shape=engine),size=3.5) +
+  geom_text(aes(label=sprintf("%.2f",total),colour=engine,
+                hjust=ifelse(engine=="Rust",1.4,-.4)),size=3.7,show.legend=FALSE) +
+  scale_colour_manual(values=c(RTMB="#92431e",Rust="#065e68")) +
+  scale_shape_manual(values=c(RTMB=17,Rust=16)) +
+  scale_y_continuous(breaks=1:4,labels=paste("Pair",4:1),limits=c(.55,4.45)) +
+  scale_x_continuous(breaks=seq(2.2,3.6,.2),limits=c(2.1,3.6),expand=c(0,0)) +
+  labs(x="Seconds per complete fit",y=NULL,colour=NULL,shape=NULL) +
+  ggthemes::theme_few(base_size=12) +
+  theme(legend.position="top",panel.border=element_blank(),axis.ticks.y=element_blank(),
+        panel.grid.major.x=element_line(colour="#e0eaee"),text=element_text(colour="#14283a"))
+```
+
+```{r}
+#| label: tbl-time
+#| tbl-cap: "Median seconds across four fits per engine. Each total is the median of the four individual totals."
+med |>
+  gt() |>
+  cols_label(engine="Engine",capture="Record model",import_validate="Import and check",
+             optimize="Optimize",diagnostics="Uncertainty and checks",total="Total") |>
+  fmt_number(columns=-engine,decimals=3) |>
+  sub_zero(columns=import_validate,zero_text="—") |>
+  tab_style(style=cell_text(weight="bold"),locations=cells_body(columns=total)) |>
+  tab_options(table.width=pct(100),table.font.size=px(15),data_row.padding=px(10))
+```
+
+## Methods and data {#methods}
+
+Each run recorded three calculations in RTMB, one for the likelihood and one for each 2024 output. Rust import included checking values and gradients against RTMB at both the archived and perturbed vectors. The same R optimizer used each engine’s exact derivatives and shortened Newton steps when necessary. The final checks covered the full Hessian, all parameter standard errors and both derived quantities. ADMB supplied the historical reference values for the first bridge. The timings compare the two refits of the RTMB model.
+
+The paired runs used R `r test$versions$R`, RTMB `r test$versions$RTMB`, TMB `r test$versions$TMB` and `r test$versions$Rust` on Apple silicon. The comparison uses the restored September 2025 source at revision `0427907f`. The benchmark records include execution order, times in seconds, gradients, curvature, model outputs and numerical differences. [Benchmark records (JSON)](benchmark.json) · [Source history and checksums](https://github.com/jimianelli/rtmb_ebswp/blob/0427907f176b9aa251e6669746416b51d98b9347/BRIDGE_PROVENANCE.md) · [AFSC model register](https://afsc-assessments.github.io/EBS_pollock_stock_assessment/#exact-admbrtmb-bridge)
+
+:::

@@ -2,6 +2,7 @@
 title: "Fisheries Rust"
 description: "Find Rust-backed fisheries models, worked examples, and benchmark results."
 title-block-style: none
+lightbox: true
 ---
 
 ```{=html}
@@ -9,7 +10,7 @@ title-block-style: none
   <header class="catalog-intro">
     <p class="eyebrow">Open science · Project catalog</p>
     <h1 id="catalog-heading">Rust for fisheries models</h1>
-    <p class="lede">Estimate a survey index, test a Stock Synthesis case, trace the eastern Bering Sea pollock assessment, or compare stock hypotheses for Chilean jack mackerel.</p>
+    <p class="lede">Estimate survey indices, explore stock assessments, or follow a pollock model from ADMB through RTMB to Rust.</p>
     <div class="ecosystem" aria-label="Languages">
       <span class="language"><img src="marks/rust.svg" alt="" width="22" height="22"> Rust engines</span>
       <span class="language"><img src="marks/r.svg" alt="" width="25" height="22"> R interfaces</span>
@@ -50,7 +51,7 @@ title-block-style: none
         <div class="project-links">
           <a href="https://jimianelli.github.io/sdmRust/" aria-label="sdmRust documentation">Docs</a>
           <a href="https://jimianelli.github.io/sdmRust/#sec-pollock-fit-speed">Pollock benchmark</a>
-          <a href="https://github.com/jimianelli/sdmRust" aria-label="sdmRust source code">Code</a>
+          <a href="https://github.com/jimianelli/sdmRust" target="_blank" rel="noopener" aria-label="sdmRust source code (opens in a new tab)">Code ↗</a>
         </div>
       </div>
       <div class="project-evidence">
@@ -72,8 +73,8 @@ title-block-style: none
         <p>Fit supported Stock Synthesis configurations in R with a Rust backend, or check model calculations against SS3.</p>
         <div class="project-links">
           <a href="https://jimianelli.github.io/RuSSt/" aria-label="RuSSt documentation">Docs</a>
-          <a href="https://jimianelli.github.io/RuSSt/docs/pacific-hake-vignette.qmd">Pacific hake example</a>
-          <a href="https://github.com/jimianelli/RuSSt" aria-label="RuSSt source code">Code</a>
+          <a href="https://jimianelli.github.io/RuSSt/#pacific-hake">Pacific hake example</a>
+          <a href="https://github.com/jimianelli/RuSSt" target="_blank" rel="noopener" aria-label="RuSSt source code (opens in a new tab)">Code ↗</a>
         </div>
       </div>
       <div class="project-evidence">
@@ -96,12 +97,31 @@ title-block-style: none
         <div class="project-links">
           <a href="https://jimianelli.github.io/pRUStAM/" aria-label="pRUStAM documentation">Docs</a>
           <a href="https://jimianelli.github.io/pRUStAM/model26-walkthrough.html">Model 26.0 walkthrough</a>
-          <a href="https://github.com/jimianelli/pRUStAM" aria-label="pRUStAM source code">Code</a>
+          <a href="https://github.com/jimianelli/pRUStAM" target="_blank" rel="noopener" aria-label="pRUStAM source code (opens in a new tab)">Code ↗</a>
         </div>
       </div>
       <div class="project-evidence">
         <h3>What’s been tested</h3>
         <p>The walkthrough traces historical calculations, fit checks, and timing comparisons against a pinned reference. The published SAFE remains the source for management advice.</p>
+      </div>
+    </article>
+
+    <article class="project" data-category="assessments" data-keywords="EBS eastern Bering Sea walleye pollock pm.tpl Rpm.R 2024 fixed effects assessment bridge automatic differentiation benchmark">
+      <div class="project-about">
+        <div class="project-title">
+          <img class="project-mark bridge-mark" src="marks/r.svg" alt="" width="56" height="56">
+          <div><p class="eyebrow">EBS pollock · 2024 model bridge</p><h2>ADMB → RTMB → Rust</h2></div>
+        </div>
+        <ul class="stack-tags" aria-label="Model implementation"><li>RTMB likelihood</li><li>Rust derivatives</li></ul>
+        <p>Follow the translation of <code>pm.tpl</code> into R and see how two engines fit the same age-structured pollock model.</p>
+        <div class="project-links">
+          <a href="./pollock-bridge/">Read the case study</a>
+          <a href="./pollock-bridge/#timing">Compare fit times</a>
+        </div>
+      </div>
+      <div class="project-evidence">
+        <h3>What’s been tested</h3>
+        <p>RTMB and Rust agreed on 1,205 parameter estimates, spawning biomass, predicted catch and standard errors. Median fit time fell from 3.24 to 2.42 seconds across four paired runs.</p>
       </div>
     </article>
 

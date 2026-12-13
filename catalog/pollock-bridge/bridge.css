@@ -1,0 +1,51 @@
+html { scroll-padding-top: 3.5rem; }
+main > nav[aria-label="Project navigation"] {
+  max-width: 50rem !important;
+  padding: 0 !important;
+  margin-bottom: 1rem !important;
+}
+.bridge-story {
+  max-width: 50rem;
+  margin: 0 auto 3rem;
+  color: #14283a;
+  line-height: 1.65;
+}
+.bridge-story a { color: #065e68; text-underline-offset: .18em; }
+.bridge-story h2 { letter-spacing: -.025em; line-height: 1.2; margin-top: 2.4rem; }
+.bridge-intro {
+  background: linear-gradient(118deg,#102737,#153c50 75%,#215a63);
+  border-radius: .95rem;
+  color: #e1edf2;
+  padding: clamp(1.25rem,4vw,2.35rem);
+  font-size: 1.15rem;
+}
+.bridge-intro h1 {
+  font-size: clamp(1.48rem,5.9vw,3.2rem);
+  letter-spacing: -.04em;
+  line-height: 1.15;
+  color: white;
+  margin: .35rem 0 1rem;
+}
+.bridge-intro strong { color: white; }
+.bridge-kicker {
+  color: #ffd3a4;
+  font-size: .8rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.bridge-intro p:first-child, .bridge-intro p:last-child { margin: 0; }
+.bridge-links p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem 1.4rem;
+  font-weight: 650;
+  font-size: .95rem;
+  margin: 1rem 0;
+}
+.bridge-story .gt_table { color: #14283a; }
+.bridge-story .gt_col_headings { background-color: #e9f1f6; }
+.bridge-story .quarto-float { max-width: 100%; }
+.bridge-story .quarto-float-tbl { overflow-x: auto; }
+.bridge-story figure img { border-radius: .45rem; }
+.bridge-story a:focus-visible { outline: 3px solid #a73d00; outline-offset: 3px; }

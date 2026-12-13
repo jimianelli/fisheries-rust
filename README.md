@@ -8,15 +8,17 @@ The private wiki brings together [sdmRust](https://github.com/jimianelli/fisheri
 
 [Open the catalog](https://jimianelli.github.io/fisheries-rust/). It links to public project documentation and worked examples. The wiki remains the place for detailed development notes.
 
-Edit the entries in `catalog/index.qmd`. To rebuild and preview the self-contained page:
+Edit the entries in `catalog/index.qmd` and the pollock bridge case study in `catalog/pollock-bridge/index.qmd`. The case study reads checked summary statistics from `benchmark.json`. To refresh those statistics after repeating the paired fits, run `Rscript --vanilla scripts/summarize_pollock.R ../rtmb-engine-probe/results/pm-fit.rds`. Rendering uses the R packages jsonlite, dplyr, tidyr, gt, ggplot2, ggthemes and knitr.
 
 ```sh
 quarto render catalog
 cp catalog/_site/index.html index.html
+cp catalog/_site/pollock-bridge/index.html pollock-bridge/index.html
+cp catalog/pollock-bridge/benchmark.json pollock-bridge/benchmark.json
 open index.html
 ```
 
-GitHub Pages serves the root `index.html` from `main`. Commit the Quarto sources and generated HTML together when publishing an update.
+GitHub Pages serves the root of `main`. Commit the Quarto sources and generated HTML together when publishing an update. When refreshing the separately rendered JJM report, pass `--include-before-body` with the absolute path to `catalog/return-tab.html` before copying the rendered file to `jjm/index.html`.
 
 ## Refresh the development tracker
 

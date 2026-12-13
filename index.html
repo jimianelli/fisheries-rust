@@ -2596,6 +2596,9 @@ opacity: .56;
 .project { --project-accent: #216b66; border-left-color: var(--project-accent); border-radius: .78rem; box-shadow: 0 3px 12px #19364d0e; }
 .project:has(.synthesis-mark) { --project-accent: #a34722; }
 .project:has(.pollock-mark) { --project-accent: #28588e; }
+.project:has(.bridge-mark) { --project-accent: #674685; }
+.bridge-mark { object-fit: contain; }
+.project:has(.bridge-mark) h2 { font-size: clamp(1.2rem, 3.1vw, 1.6rem); }
 .project-title { display: flex; align-items: center; gap: .7rem; margin-bottom: .6rem; }
 .project-title .eyebrow { color: var(--project-accent); margin-bottom: .2rem; }
 .project-title h2 { margin: 0; }
@@ -2634,7 +2637,7 @@ opacity: .56;
   <header class="catalog-intro">
     <p class="eyebrow">Open science · Project catalog</p>
     <h1 id="catalog-heading">Rust for fisheries models</h1>
-    <p class="lede">Estimate a survey index, test a Stock Synthesis case, trace the eastern Bering Sea pollock assessment, or compare stock hypotheses for Chilean jack mackerel.</p>
+    <p class="lede">Estimate survey indices, explore stock assessments, or follow a pollock model from ADMB through RTMB to Rust.</p>
     <div class="ecosystem" aria-label="Languages">
       <span class="language"><img role="img" aria-label src="data:image/svg+xml;base64,PHN2ZyBoZWlnaHQ9IjE0NCIgd2lkdGg9IjE0NCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBkPSJtNzEuMDUgMjMuNjhjLTI2LjA2IDAtNDcuMjcgMjEuMjItNDcuMjcgNDcuMjdzMjEuMjIgNDcuMjcgNDcuMjcgNDcuMjcgNDcuMjctMjEuMjIgNDcuMjctNDcuMjctMjEuMjItNDcuMjctNDcuMjctNDcuMjd6bS0uMDcgNC4yYTMuMSAzLjExIDAgMCAxIDMuMDIgMy4xMSAzLjExIDMuMTEgMCAwIDEgLTYuMjIgMCAzLjExIDMuMTEgMCAwIDEgMy4yLTMuMTF6bTcuMTIgNS4xMmEzOC4yNyAzOC4yNyAwIDAgMSAyNi4yIDE4LjY2bC0zLjY3IDguMjhjLS42MyAxLjQzLjAyIDMuMTEgMS40NCAzLjc1bDcuMDYgMy4xM2EzOC4yNyAzOC4yNyAwIDAgMSAuMDggNi42NGgtMy45M2MtLjM5IDAtLjU1LjI2LS41NS42NHYxLjhjMCA0LjI0LTIuMzkgNS4xNy00LjQ5IDUuNC0yIC4yMy00LjIxLS44NC00LjQ5LTIuMDYtMS4xOC02LjYzLTMuMTQtOC4wNC02LjI0LTEwLjQ5IDMuODUtMi40NCA3Ljg1LTYuMDUgNy44NS0xMC44NyAwLTUuMjEtMy41Ny04LjQ5LTYtMTAuMS0zLjQyLTIuMjUtNy4yLTIuNy04LjIyLTIuN2gtNDAuNmEzOC4yNyAzOC4yNyAwIDAgMSAyMS40MS0xMi4wOGw0Ljc5IDUuMDJjMS4wOCAxLjEzIDIuODcgMS4xOCA0IC4wOXptLTQ0LjIgMjMuMDJhMy4xMSAzLjExIDAgMCAxIDMuMDIgMy4xMSAzLjExIDMuMTEgMCAwIDEgLTYuMjIgMCAzLjExIDMuMTEgMCAwIDEgMy4yLTMuMTF6bTc0LjE1LjE0YTMuMTEgMy4xMSAwIDAgMSAzLjAyIDMuMTEgMy4xMSAzLjExIDAgMCAxIC02LjIyIDAgMy4xMSAzLjExIDAgMCAxIDMuMi0zLjExem0tNjguMjkuNWg1LjQydjI0LjQ0aC0xMC45NGEzOC4yNyAzOC4yNyAwIDAgMSAtMS4yNC0xNC42MWw2LjctMi45OGMxLjQzLS42NCAyLjA4LTIuMzEgMS40NC0zLjc0em0yMi42Mi4yNmgxMi45MWMuNjcgMCA0LjcxLjc3IDQuNzEgMy44IDAgMi41MS0zLjEgMy40MS01LjY1IDMuNDFoLTExLjk4em0wIDE3LjU2aDkuODljLjkgMCA0LjgzLjI2IDYuMDggNS4yOC4zOSAxLjU0IDEuMjYgNi41NiAxLjg1IDguMTcuNTkgMS44IDIuOTggNS40IDUuNTMgNS40aDE2LjE0YTM4LjI3IDM4LjI3IDAgMCAxIC0zLjU0IDQuMWwtNi41Ny0xLjQxYy0xLjUzLS4zMy0zLjA0LjY1LTMuMzcgMi4xOGwtMS41NiA3LjI4YTM4LjI3IDM4LjI3IDAgMCAxIC0zMS45MS0uMTVsLTEuNTYtNy4yOGMtLjMzLTEuNTMtMS44My0yLjUxLTMuMzYtMi4xOGwtNi40MyAxLjM4YTM4LjI3IDM4LjI3IDAgMCAxIC0zLjMyLTMuOTJoMzEuMjdjLjM1IDAgLjU5LS4wNi41OS0uMzl2LTExLjA2YzAtLjMyLS4yNC0uMzktLjU5LS4zOWgtOS4xNXptLTE0LjQzIDI1LjMzYTMuMTEgMy4xMSAwIDAgMSAzLjAyIDMuMTEgMy4xMSAzLjExIDAgMCAxIC02LjIyIDAgMy4xMSAzLjExIDAgMCAxIDMuMi0zLjExem00Ni4wNS4xNGEzLjExIDMuMTEgMCAwIDEgMy4wMiAzLjExIDMuMTEgMy4xMSAwIDAgMSAtNi4yMiAwIDMuMTEgMy4xMSAwIDAgMSAzLjItMy4xMXoiLz48cGF0aCBkPSJtMTE1LjY4IDcwLjk1YTQ0LjYzIDQ0LjYzIDAgMCAxIC00NC42MyA0NC42MyA0NC42MyA0NC42MyAwIDAgMSAtNDQuNjMtNDQuNjMgNDQuNjMgNDQuNjMgMCAwIDEgNDQuNjMtNDQuNjMgNDQuNjMgNDQuNjMgMCAwIDEgNDQuNjMgNDQuNjN6bS0uODQtNC4zMSA2Ljk2IDQuMzEtNi45NiA0LjMxIDUuOTggNS41OS03LjY2IDIuODcgNC43OCA2LjY1LTguMDkgMS4zMiAzLjQgNy40Ni04LjE5LS4yOSAxLjg4IDcuOTgtNy45OC0xLjg4LjI5IDguMTktNy40Ni0zLjQtMS4zMiA4LjA5LTYuNjUtNC43OC0yLjg3IDcuNjYtNS41OS01Ljk4LTQuMzEgNi45Ni00LjMxLTYuOTYtNS41OSA1Ljk4LTIuODctNy42Ni02LjY1IDQuNzgtMS4zMi04LjA5LTcuNDYgMy40LjI5LTguMTktNy45OCAxLjg4IDEuODgtNy45OC04LjE5LjI5IDMuNC03LjQ2LTguMDktMS4zMiA0Ljc4LTYuNjUtNy42Ni0yLjg3IDUuOTgtNS41OS02Ljk2LTQuMzEgNi45Ni00LjMxLTUuOTgtNS41OSA3LjY2LTIuODctNC43OC02LjY1IDguMDktMS4zMi0zLjQtNy40NiA4LjE5LjI5LTEuODgtNy45OCA3Ljk4IDEuODgtLjI5LTguMTkgNy40NiAzLjQgMS4zMi04LjA5IDYuNjUgNC43OCAyLjg3LTcuNjYgNS41OSA1Ljk4IDQuMzEtNi45NiA0LjMxIDYuOTYgNS41OS01Ljk4IDIuODcgNy42NiA2LjY1LTQuNzggMS4zMiA4LjA5IDcuNDYtMy40LS4yOSA4LjE5IDcuOTgtMS44OC0xLjg4IDcuOTggOC4xOS0uMjktMy40IDcuNDYgOC4wOSAxLjMyLTQuNzggNi42NSA3LjY2IDIuODd6IiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIHN0cm9rZT0iIzAwMCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjMiLz48L3N2Zz4=" alt width="22" height="22"> Rust engines</span>
       <span class="language"><img role="img" aria-label src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJ4TWlkWU1pZCIgd2lkdGg9IjcyNCIgaGVpZ2h0PSI1NjEiIHZpZXdCb3g9IjAgMCA3MjQgNTYxIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iZ3JhZGllbnRGaWxsLTEiIHgxPSIwIiB4Mj0iMSIgeTE9IjAiIHkyPSIxIiBncmFkaWVudFVuaXRzPSJvYmplY3RCb3VuZGluZ0JveCIgc3ByZWFkTWV0aG9kPSJwYWQiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9InJnYigyMDMsMjA2LDIwOCkiIHN0b3Atb3BhY2l0eT0iMSIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9InJnYigxMzIsMTMxLDEzOSkiIHN0b3Atb3BhY2l0eT0iMSIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iZ3JhZGllbnRGaWxsLTIiIHgxPSIwIiB4Mj0iMSIgeTE9IjAiIHkyPSIxIiBncmFkaWVudFVuaXRzPSJvYmplY3RCb3VuZGluZ0JveCIgc3ByZWFkTWV0aG9kPSJwYWQiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9InJnYigzOSwxMDksMTk1KSIgc3RvcC1vcGFjaXR5PSIxIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0icmdiKDIyLDkyLDE3MCkiIHN0b3Atb3BhY2l0eT0iMSIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHBhdGggZD0iTTM2MS40NTMsNDg1LjkzNyBDMTYyLjMyOSw0ODUuOTM3IDAuOTA2LDM3Ny44MjggMC45MDYsMjQ0LjQ2OSBDMC45MDYsMTExLjEwOSAxNjIuMzI5LDMuMDAwIDM2MS40NTMsMy4wMDAgQzU2MC41NzgsMy4wMDAgNzIyLjAwMCwxMTEuMTA5IDcyMi4wMDAsMjQ0LjQ2OSBDNzIyLjAwMCwzNzcuODI4IDU2MC41NzgsNDg1LjkzNyAzNjEuNDUzLDQ4NS45MzcgWk00MTYuNjQxLDk3LjQwNiBDMjY1LjI4OSw5Ny40MDYgMTQyLjU5NCwxNzEuMzE0IDE0Mi41OTQsMjYyLjQ4NCBDMTQyLjU5NCwzNTMuNjU0IDI2NS4yODksNDI3LjU2MiA0MTYuNjQxLDQyNy41NjIgQzU2Ny45OTIsNDI3LjU2MiA2NzkuNjg3LDM3Ny4wMzMgNjc5LjY4NywyNjIuNDg0IEM2NzkuNjg3LDE0Ny45NzEgNTY3Ljk5Miw5Ny40MDYgNDE2LjY0MSw5Ny40MDYgWiIgZmlsbD0idXJsKCNncmFkaWVudEZpbGwtMSkiIGZpbGwtcnVsZT0iZXZlbm9kZCIvPgogIDxwYXRoIGQ9Ik01NTAuMDAwLDM3Ny4wMDAgQzU1MC4wMDAsMzc3LjAwMCA1NzEuODIyLDM4My41ODUgNTg0LjUwMCwzOTAuMDAwIEM1ODguODk5LDM5Mi4yMjYgNTk2LjUxMCwzOTYuNjY4IDYwMi4wMDAsNDAyLjUwMCBDNjA3LjM3OCw0MDguMjEyIDYxMC4wMDAsNDE0LjAwMCA2MTAuMDAwLDQxNC4wMDAgTDY5Ni4wMDAsNTU5LjAwMCBMNTU3LjAwMCw1NTkuMDYyIEw0OTIuMDAwLDQzNy4wMDAgQzQ5Mi4wMDAsNDM3LjAwMCA0NzguNjkwLDQxNC4xMzEgNDcwLjUwMCw0MDcuNTAwIEM0NjMuNjY4LDQwMS45NjkgNDYwLjc1NSw0MDAuMDAwIDQ1NC4wMDAsNDAwLjAwMCBDNDQ5LjI5OCw0MDAuMDAwIDQyMC45NzQsNDAwLjAwMCA0MjAuOTc0LDQwMC4wMDAgTDQyMS4wMDAsNTU4Ljk3NCBMMjk4LjAwMCw1NTkuMDI2IEwyOTguMDAwLDE1Mi45MzggTDU0NS4wMDAsMTUyLjkzOCBDNTQ1LjAwMCwxNTIuOTM4IDY1Ny41MDAsMTU0Ljk2NyA2NTcuNTAwLDI2Mi4wMDAgQzY1Ny41MDAsMzY5LjAzMyA1NTAuMDAwLDM3Ny4wMDAgNTUwLjAwMCwzNzcuMDAwIFpNNDk2LjUwMCwyNDEuMDI0IEw0MjIuMDM3LDI0MC45NzYgTDQyMi4wMDAsMzEwLjAyNiBMNDk2LjUwMCwzMTAuMDAyIEM0OTYuNTAwLDMxMC4wMDIgNTMxLjAwMCwzMDkuODk1IDUzMS4wMDAsMjc0Ljg3NyBDNTMxLjAwMCwyMzkuMTU1IDQ5Ni41MDAsMjQxLjAyNCA0OTYuNTAwLDI0MS4wMjQgWiIgZmlsbD0idXJsKCNncmFkaWVudEZpbGwtMikiIGZpbGwtcnVsZT0iZXZlbm9kZCIvPgo8L3N2Zz4K" alt width="25" height="22"> R interfaces</span>
@@ -2675,7 +2678,7 @@ opacity: .56;
         <div class="project-links">
           <a href="https://jimianelli.github.io/sdmRust/" aria-label="sdmRust documentation">Docs</a>
           <a href="https://jimianelli.github.io/sdmRust/#sec-pollock-fit-speed">Pollock benchmark</a>
-          <a href="https://github.com/jimianelli/sdmRust" aria-label="sdmRust source code">Code</a>
+          <a href="https://github.com/jimianelli/sdmRust" target="_blank" rel="noopener" aria-label="sdmRust source code (opens in a new tab)">Code ↗</a>
         </div>
       </div>
       <div class="project-evidence">
@@ -2697,8 +2700,8 @@ opacity: .56;
         <p>Fit supported Stock Synthesis configurations in R with a Rust backend, or check model calculations against SS3.</p>
         <div class="project-links">
           <a href="https://jimianelli.github.io/RuSSt/" aria-label="RuSSt documentation">Docs</a>
-          <a href="https://jimianelli.github.io/RuSSt/docs/pacific-hake-vignette.qmd">Pacific hake example</a>
-          <a href="https://github.com/jimianelli/RuSSt" aria-label="RuSSt source code">Code</a>
+          <a href="https://jimianelli.github.io/RuSSt/#pacific-hake">Pacific hake example</a>
+          <a href="https://github.com/jimianelli/RuSSt" target="_blank" rel="noopener" aria-label="RuSSt source code (opens in a new tab)">Code ↗</a>
         </div>
       </div>
       <div class="project-evidence">
@@ -2721,12 +2724,31 @@ opacity: .56;
         <div class="project-links">
           <a href="https://jimianelli.github.io/pRUStAM/" aria-label="pRUStAM documentation">Docs</a>
           <a href="https://jimianelli.github.io/pRUStAM/model26-walkthrough.html">Model 26.0 walkthrough</a>
-          <a href="https://github.com/jimianelli/pRUStAM" aria-label="pRUStAM source code">Code</a>
+          <a href="https://github.com/jimianelli/pRUStAM" target="_blank" rel="noopener" aria-label="pRUStAM source code (opens in a new tab)">Code ↗</a>
         </div>
       </div>
       <div class="project-evidence">
         <h3 class="anchored">What’s been tested</h3>
         <p>The walkthrough traces historical calculations, fit checks, and timing comparisons against a pinned reference. The published SAFE remains the source for management advice.</p>
+      </div>
+    </article>
+
+    <article class="project" data-category="assessments" data-keywords="EBS eastern Bering Sea walleye pollock pm.tpl Rpm.R 2024 fixed effects assessment bridge automatic differentiation benchmark">
+      <div class="project-about">
+        <div class="project-title">
+          <img role="img" aria-label class="project-mark bridge-mark" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJ4TWlkWU1pZCIgd2lkdGg9IjcyNCIgaGVpZ2h0PSI1NjEiIHZpZXdCb3g9IjAgMCA3MjQgNTYxIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iZ3JhZGllbnRGaWxsLTEiIHgxPSIwIiB4Mj0iMSIgeTE9IjAiIHkyPSIxIiBncmFkaWVudFVuaXRzPSJvYmplY3RCb3VuZGluZ0JveCIgc3ByZWFkTWV0aG9kPSJwYWQiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9InJnYigyMDMsMjA2LDIwOCkiIHN0b3Atb3BhY2l0eT0iMSIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9InJnYigxMzIsMTMxLDEzOSkiIHN0b3Atb3BhY2l0eT0iMSIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iZ3JhZGllbnRGaWxsLTIiIHgxPSIwIiB4Mj0iMSIgeTE9IjAiIHkyPSIxIiBncmFkaWVudFVuaXRzPSJvYmplY3RCb3VuZGluZ0JveCIgc3ByZWFkTWV0aG9kPSJwYWQiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9InJnYigzOSwxMDksMTk1KSIgc3RvcC1vcGFjaXR5PSIxIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0icmdiKDIyLDkyLDE3MCkiIHN0b3Atb3BhY2l0eT0iMSIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHBhdGggZD0iTTM2MS40NTMsNDg1LjkzNyBDMTYyLjMyOSw0ODUuOTM3IDAuOTA2LDM3Ny44MjggMC45MDYsMjQ0LjQ2OSBDMC45MDYsMTExLjEwOSAxNjIuMzI5LDMuMDAwIDM2MS40NTMsMy4wMDAgQzU2MC41NzgsMy4wMDAgNzIyLjAwMCwxMTEuMTA5IDcyMi4wMDAsMjQ0LjQ2OSBDNzIyLjAwMCwzNzcuODI4IDU2MC41NzgsNDg1LjkzNyAzNjEuNDUzLDQ4NS45MzcgWk00MTYuNjQxLDk3LjQwNiBDMjY1LjI4OSw5Ny40MDYgMTQyLjU5NCwxNzEuMzE0IDE0Mi41OTQsMjYyLjQ4NCBDMTQyLjU5NCwzNTMuNjU0IDI2NS4yODksNDI3LjU2MiA0MTYuNjQxLDQyNy41NjIgQzU2Ny45OTIsNDI3LjU2MiA2NzkuNjg3LDM3Ny4wMzMgNjc5LjY4NywyNjIuNDg0IEM2NzkuNjg3LDE0Ny45NzEgNTY3Ljk5Miw5Ny40MDYgNDE2LjY0MSw5Ny40MDYgWiIgZmlsbD0idXJsKCNncmFkaWVudEZpbGwtMSkiIGZpbGwtcnVsZT0iZXZlbm9kZCIvPgogIDxwYXRoIGQ9Ik01NTAuMDAwLDM3Ny4wMDAgQzU1MC4wMDAsMzc3LjAwMCA1NzEuODIyLDM4My41ODUgNTg0LjUwMCwzOTAuMDAwIEM1ODguODk5LDM5Mi4yMjYgNTk2LjUxMCwzOTYuNjY4IDYwMi4wMDAsNDAyLjUwMCBDNjA3LjM3OCw0MDguMjEyIDYxMC4wMDAsNDE0LjAwMCA2MTAuMDAwLDQxNC4wMDAgTDY5Ni4wMDAsNTU5LjAwMCBMNTU3LjAwMCw1NTkuMDYyIEw0OTIuMDAwLDQzNy4wMDAgQzQ5Mi4wMDAsNDM3LjAwMCA0NzguNjkwLDQxNC4xMzEgNDcwLjUwMCw0MDcuNTAwIEM0NjMuNjY4LDQwMS45NjkgNDYwLjc1NSw0MDAuMDAwIDQ1NC4wMDAsNDAwLjAwMCBDNDQ5LjI5OCw0MDAuMDAwIDQyMC45NzQsNDAwLjAwMCA0MjAuOTc0LDQwMC4wMDAgTDQyMS4wMDAsNTU4Ljk3NCBMMjk4LjAwMCw1NTkuMDI2IEwyOTguMDAwLDE1Mi45MzggTDU0NS4wMDAsMTUyLjkzOCBDNTQ1LjAwMCwxNTIuOTM4IDY1Ny41MDAsMTU0Ljk2NyA2NTcuNTAwLDI2Mi4wMDAgQzY1Ny41MDAsMzY5LjAzMyA1NTAuMDAwLDM3Ny4wMDAgNTUwLjAwMCwzNzcuMDAwIFpNNDk2LjUwMCwyNDEuMDI0IEw0MjIuMDM3LDI0MC45NzYgTDQyMi4wMDAsMzEwLjAyNiBMNDk2LjUwMCwzMTAuMDAyIEM0OTYuNTAwLDMxMC4wMDIgNTMxLjAwMCwzMDkuODk1IDUzMS4wMDAsMjc0Ljg3NyBDNTMxLjAwMCwyMzkuMTU1IDQ5Ni41MDAsMjQxLjAyNCA0OTYuNTAwLDI0MS4wMjQgWiIgZmlsbD0idXJsKCNncmFkaWVudEZpbGwtMikiIGZpbGwtcnVsZT0iZXZlbm9kZCIvPgo8L3N2Zz4K" alt width="56" height="56">
+          <div><p class="eyebrow">EBS pollock · 2024 model bridge</p><h2 class="anchored">ADMB → RTMB → Rust</h2></div>
+        </div>
+        <ul class="stack-tags" aria-label="Model implementation"><li>RTMB likelihood</li><li>Rust derivatives</li></ul>
+        <p>Follow the translation of <code>pm.tpl</code> into R and see how two engines fit the same age-structured pollock model.</p>
+        <div class="project-links">
+          <a href="./pollock-bridge/">Read the case study</a>
+          <a href="./pollock-bridge/#timing">Compare fit times</a>
+        </div>
+      </div>
+      <div class="project-evidence">
+        <h3 class="anchored">What’s been tested</h3>
+        <p>RTMB and Rust agreed on 1,205 parameter estimates, spawning biomass, predicted catch and standard errors. Median fit time fell from 3.24 to 2.42 seconds across four paired runs.</p>
       </div>
     </article>
 

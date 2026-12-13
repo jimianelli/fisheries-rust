@@ -3,6 +3,8 @@ project:
   output-dir: _site
   render:
     - index.qmd
+    - pollock-bridge/index.qmd
+lightbox: true
 website:
   title: "Fisheries Rust"
   site-url: https://jimianelli.github.io/fisheries-rust/

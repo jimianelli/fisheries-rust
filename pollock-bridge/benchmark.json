@@ -1,0 +1,228 @@
+{
+  "versions": {
+    "R": "4.6.1",
+    "RTMB": "1.9",
+    "TMB": "1.9.21",
+    "Rust": "rustc 1.94.0 (4a4ef493e 2026-03-02)"
+  },
+  "platform": "aarch64-apple-darwin23",
+  "build_s": 3.697,
+  "years": [1964, 2024],
+  "ages": 15,
+  "parameters": 1205,
+  "nodes": 62566,
+  "powers": 4484,
+  "admb_report_nll": 7940.72,
+  "initial": {
+    "archived_nll": 7940.71590225175,
+    "archived_score": 6.36534980910655e-06,
+    "start_nll": 7943.18045486163,
+    "start_score": 37.0001339234884
+  },
+  "archived_errors_pct": {
+    "N": 0.000486317837991504,
+    "Z": 0.000160923500684876,
+    "F": 0.000482440031098092,
+    "M": 0,
+    "S": 0.000122533363329551,
+    "pred_catch": 0.000383004279337161,
+    "SSB": 0.000447060361646599,
+    "pred_cpue": 0.000146099156745588,
+    "pred_avo": 0.00040903496984647,
+    "eb_bts": 0.000455556928008838,
+    "eb_ats": 0.00024362030920726,
+    "sel_fsh": 0.000492728487020173,
+    "sel_bts": 0.000400408181372124,
+    "sel_ats": 0.000471350330516984,
+    "phat_fsh": 0.000482167955129563,
+    "phat_bts": 0.000469193367511461,
+    "phat_ats": 0.000443225850317011,
+    "age_like": 0.000198485776073921,
+    "cat_like": 5.72467726665389e-05,
+    "bts_like": 4.33507090651185e-05,
+    "ats_like": 1.93145930091813e-05,
+    "rec_like": 0.000196495275059713,
+    "sel_like": 0.000123454331972031,
+    "sel_like_dev": 0.000375040149154762,
+    "Priors": 0.000117673071878518,
+    "tot_like": 5.16042405752458e-05
+  },
+  "refits": [
+    {
+      "pair": 1,
+      "position": 1,
+      "engine": "RTMB",
+      "capture": 0.606,
+      "import_validate": 0,
+      "optimize": 1.641,
+      "diagnostics": 1.069,
+      "total": 3.316,
+      "iterations": 3,
+      "nll": 7940.71590225174,
+      "gradient": 2.99756821585736e-09,
+      "min_eigen": 0.132987523811899
+    },
+    {
+      "pair": 1,
+      "position": 2,
+      "engine": "Rust",
+      "capture": 0.559,
+      "import_validate": 0.218999999999999,
+      "optimize": 1.083,
+      "diagnostics": 0.793000000000001,
+      "total": 2.654,
+      "iterations": 3,
+      "nll": 7940.71590225174,
+      "gradient": 2.99802337627715e-09,
+      "min_eigen": 0.132987523811686
+    },
+    {
+      "pair": 2,
+      "position": 1,
+      "engine": "Rust",
+      "capture": 0.564,
+      "import_validate": 0.0409999999999986,
+      "optimize": 0.983000000000001,
+      "diagnostics": 0.800000000000001,
+      "total": 2.388,
+      "iterations": 3,
+      "nll": 7940.71590225174,
+      "gradient": 2.99802337627715e-09,
+      "min_eigen": 0.132987523811686
+    },
+    {
+      "pair": 2,
+      "position": 2,
+      "engine": "RTMB",
+      "capture": 0.561999999999999,
+      "import_validate": 0,
+      "optimize": 1.616,
+      "diagnostics": 1.028,
+      "total": 3.206,
+      "iterations": 3,
+      "nll": 7940.71590225174,
+      "gradient": 2.99756821585736e-09,
+      "min_eigen": 0.132987523811899
+    },
+    {
+      "pair": 3,
+      "position": 1,
+      "engine": "RTMB",
+      "capture": 0.561,
+      "import_validate": 0,
+      "optimize": 1.623,
+      "diagnostics": 1.028,
+      "total": 3.212,
+      "iterations": 3,
+      "nll": 7940.71590225174,
+      "gradient": 2.99756821585736e-09,
+      "min_eigen": 0.132987523811899
+    },
+    {
+      "pair": 3,
+      "position": 2,
+      "engine": "Rust",
+      "capture": 0.556999999999999,
+      "import_validate": 0.0410000000000004,
+      "optimize": 1.003,
+      "diagnostics": 0.823,
+      "total": 2.424,
+      "iterations": 3,
+      "nll": 7940.71590225174,
+      "gradient": 2.99802337627715e-09,
+      "min_eigen": 0.132987523811686
+    },
+    {
+      "pair": 4,
+      "position": 1,
+      "engine": "Rust",
+      "capture": 0.587,
+      "import_validate": 0.0420000000000016,
+      "optimize": 0.963999999999999,
+      "diagnostics": 0.82,
+      "total": 2.413,
+      "iterations": 3,
+      "nll": 7940.71590225174,
+      "gradient": 2.99802337627715e-09,
+      "min_eigen": 0.132987523811686
+    },
+    {
+      "pair": 4,
+      "position": 2,
+      "engine": "RTMB",
+      "capture": 0.585999999999999,
+      "import_validate": 0,
+      "optimize": 1.648,
+      "diagnostics": 1.032,
+      "total": 3.266,
+      "iterations": 3,
+      "nll": 7940.71590225174,
+      "gradient": 2.99756821585736e-09,
+      "min_eigen": 0.132987523811899
+    }
+  ],
+  "estimates": [
+    {
+      "engine": "RTMB",
+      "quantity": "SSB",
+      "estimate": 3275.07582733996,
+      "se": 377.475354818341
+    },
+    {
+      "engine": "RTMB",
+      "quantity": "pred_catch",
+      "estimate": 1297.91502979813,
+      "se": 64.6174511978967
+    },
+    {
+      "engine": "Rust",
+      "quantity": "SSB",
+      "estimate": 3275.07582733996,
+      "se": 377.475354818341
+    },
+    {
+      "engine": "Rust",
+      "quantity": "pred_catch",
+      "estimate": 1297.91502979813,
+      "se": 64.6174511978967
+    }
+  ],
+  "discrepancies": [
+    {
+      "pair": 1,
+      "nll": 3.63797880709171e-12,
+      "parameter": 1.83186799063151e-15,
+      "gradient": 2.44253922643267e-12,
+      "hessian": 5.91171556152403e-12,
+      "se_relative": 6.58584298207643e-13,
+      "derived_relative": 6.66133814775094e-16
+    },
+    {
+      "pair": 2,
+      "nll": 3.63797880709171e-12,
+      "parameter": 1.83186799063151e-15,
+      "gradient": 2.44253922643267e-12,
+      "hessian": 5.91171556152403e-12,
+      "se_relative": 6.58584298207643e-13,
+      "derived_relative": 6.66133814775094e-16
+    },
+    {
+      "pair": 3,
+      "nll": 3.63797880709171e-12,
+      "parameter": 1.83186799063151e-15,
+      "gradient": 2.44253922643267e-12,
+      "hessian": 5.91171556152403e-12,
+      "se_relative": 6.58584298207643e-13,
+      "derived_relative": 6.66133814775094e-16
+    },
+    {
+      "pair": 4,
+      "nll": 3.63797880709171e-12,
+      "parameter": 1.83186799063151e-15,
+      "gradient": 2.44253922643267e-12,
+      "hessian": 5.91171556152403e-12,
+      "se_relative": 6.58584298207643e-13,
+      "derived_relative": 6.66133814775094e-16
+    }
+  ]
+}
