@@ -10,7 +10,7 @@ The private wiki brings together [sdmRust](https://github.com/jimianelli/fisheri
 
 Edit the entries in `catalog/index.qmd` and the pollock bridge case study in `catalog/pollock-bridge/index.qmd`. The case study reads checked fixed-effect results from `benchmark.json` and the Laplace fits and annual age-1 estimates from `recruitment.json`. Rendering uses the R packages jsonlite, dplyr, tidyr, gt, ggplot2, ggthemes and knitr.
 
-To refresh the summaries with the standalone pollock runners, use the following commands from this repository. Four rounds rotate RTMB, Rust with gradient differences, and direct Rust derivatives using one and eight workers. The script checks the independent RTMB standard errors against the same saved run. The bundled JSON files suffice for rendering.
+To refresh the summaries with the standalone pollock runners, use the following commands from this repository. Four rounds rotate RTMB, Rust with gradient differences, and direct Rust derivatives using one and eight workers. The script checks the independent RTMB standard errors against the same saved run. The bundled JSON and CSV files suffice for rendering.
 
 ```sh
 Rscript --vanilla scripts/summarize_pollock.R ../rtmb-engine-probe/results/pm-fit.rds
@@ -19,7 +19,16 @@ Rscript --vanilla ../rtmb-engine-probe/check-pm-laplace.R ../rtmb-engine-probe/r
 Rscript --vanilla scripts/summarize_recruitment.R ../rtmb-engine-probe/results/pm-laplace.rds ../rtmb-engine-probe/results/pm-fit.rds ../rtmb-engine-probe/results/pm-laplace-check.rds
 ```
 
-Render and stage the site files together.
+To update the joint recruitment and fishing mortality comparison, run the following after the recruitment-only fits. The first command times the archived specification. The last fit estimates both overall log levels separately and integrates centered deviations.
+
+```sh
+Rscript --vanilla ../rtmb-engine-probe/fit-pm-laplace.R ../rtmb-engine-probe/results/pm-both.rds 4 8 both
+Rscript --vanilla ../rtmb-engine-probe/check-pm-both.R ../rtmb-engine-probe/results/pm-both.rds ../rtmb-engine-probe/results/pm-both-check.rds
+Rscript --vanilla ../rtmb-engine-probe/fit-pm-centered.R ../rtmb-engine-probe/results/pm-centered.rds 8
+Rscript --vanilla scripts/summarize_joint.R ../rtmb-engine-probe/results/pm-both.rds ../rtmb-engine-probe/results/pm-both-check.rds ../rtmb-engine-probe/results/pm-laplace.rds ../rtmb-engine-probe/results/pm-centered.rds
+```
+
+The joint write-up is in `catalog/pollock-bridge/_joint.qmd`. It reads `joint.json` and `annual-recruitment-f.csv` through the setup in the parent QMD. Refresh the two median times on the pollock tile in `catalog/index.qmd` when updating the benchmark. Render and stage the site files together.
 
 ```sh
 quarto render catalog
@@ -27,6 +36,7 @@ cp catalog/_site/index.html index.html
 cp catalog/_site/pollock-bridge/index.html pollock-bridge/index.html
 cp catalog/pollock-bridge/benchmark.json pollock-bridge/benchmark.json
 cp catalog/pollock-bridge/recruitment.json pollock-bridge/recruitment.json
+cp catalog/pollock-bridge/joint.json catalog/pollock-bridge/annual-recruitment-f.csv pollock-bridge/
 open index.html
 ```
 

@@ -1,0 +1,881 @@
+{
+  "versions": {
+    "R": "4.6.2",
+    "RTMB": "3.0",
+    "TMB": "1.9.27",
+    "Rust": "rustc 1.94.0 (4a4ef493e 2026-03-02)"
+  },
+  "platform": "aarch64-apple-darwin23",
+  "build_s": 4.588,
+  "threads": 8,
+  "years": [1964, 2024],
+  "fixed": 1083,
+  "random": 122,
+  "sparse": {
+    "derivatives": "graph",
+    "graph_nodes": 4010928,
+    "random": 122,
+    "lower_nnz": 7503,
+    "cholesky_nnz": 7503,
+    "factorization": "Rust",
+    "symbolic_factorization": "CHOLMOD"
+  },
+  "initial": [
+    {
+      "iteration": 0,
+      "value": 8166.60892292931,
+      "score": 35.7577205519866
+    }
+  ],
+  "joint_nll": 7940.73226800622,
+  "logdet": 671.63870243805,
+  "timings": [
+    {
+      "pair": 1,
+      "run_order": 1,
+      "position": 1,
+      "method": "difference",
+      "threads": 1,
+      "hessian": 94.346,
+      "asymmetry": null,
+      "engine": "RTMB",
+      "capture": 0.238,
+      "setup": 0.201000000000001,
+      "optimize": 1.886,
+      "curvature": 94.634,
+      "outputs": 0.847999999999999,
+      "total": 97.807,
+      "iterations": 6,
+      "nll": 8164.44111817428,
+      "gradient": 7.07162667354377e-07,
+      "inner_score": 1.42330591756945e-12,
+      "min_eigen": 0.133105915988189,
+      "min_chol": 2.86149651192297
+    },
+    {
+      "pair": 1,
+      "run_order": 2,
+      "position": null,
+      "method": "ad",
+      "threads": 1,
+      "hessian": 8.32900000000001,
+      "asymmetry": 2.55736852056698e-13,
+      "engine": "Rust_1",
+      "capture": 0.206000000000003,
+      "setup": 1.813,
+      "optimize": 0.460999999999999,
+      "curvature": 8.57000000000001,
+      "outputs": 0.780000000000001,
+      "total": 11.83,
+      "iterations": 6,
+      "nll": 8164.44111817428,
+      "gradient": 7.07163050797655e-07,
+      "inner_score": 1.23967502929645e-12,
+      "min_eigen": 0.133105915928997,
+      "min_chol": 2.86149651192297
+    },
+    {
+      "pair": 1,
+      "run_order": 3,
+      "position": 2,
+      "method": "ad",
+      "threads": 8,
+      "hessian": 1.74799999999999,
+      "asymmetry": 2.55736852056698e-13,
+      "engine": "Rust",
+      "capture": 0.204000000000008,
+      "setup": 1.53399999999999,
+      "optimize": 0.462000000000003,
+      "curvature": 1.995,
+      "outputs": 0.738,
+      "total": 4.93300000000001,
+      "iterations": 6,
+      "nll": 8164.44111817428,
+      "gradient": 7.07163050797655e-07,
+      "inner_score": 1.23967502929645e-12,
+      "min_eigen": 0.133105915928997,
+      "min_chol": 2.86149651192297
+    },
+    {
+      "pair": 2,
+      "run_order": 1,
+      "position": 1,
+      "method": "ad",
+      "threads": 8,
+      "hessian": 1.65299999999999,
+      "asymmetry": 2.55736852056698e-13,
+      "engine": "Rust",
+      "capture": 0.212000000000003,
+      "setup": 1.553,
+      "optimize": 0.460000000000008,
+      "curvature": 1.90199999999999,
+      "outputs": 0.748000000000005,
+      "total": 4.875,
+      "iterations": 6,
+      "nll": 8164.44111817428,
+      "gradient": 7.07163050797655e-07,
+      "inner_score": 1.23967502929645e-12,
+      "min_eigen": 0.133105915928997,
+      "min_chol": 2.86149651192297
+    },
+    {
+      "pair": 2,
+      "run_order": 2,
+      "position": null,
+      "method": "ad",
+      "threads": 1,
+      "hessian": 8.30600000000001,
+      "asymmetry": 2.55736852056698e-13,
+      "engine": "Rust_1",
+      "capture": 0.207999999999998,
+      "setup": 1.554,
+      "optimize": 0.461999999999989,
+      "curvature": 8.55000000000001,
+      "outputs": 0.786000000000001,
+      "total": 11.56,
+      "iterations": 6,
+      "nll": 8164.44111817428,
+      "gradient": 7.07163050797655e-07,
+      "inner_score": 1.23967502929645e-12,
+      "min_eigen": 0.133105915928997,
+      "min_chol": 2.86149651192297
+    },
+    {
+      "pair": 2,
+      "run_order": 3,
+      "position": 2,
+      "method": "difference",
+      "threads": 1,
+      "hessian": 96.74,
+      "asymmetry": null,
+      "engine": "RTMB",
+      "capture": 0.211000000000013,
+      "setup": 0.205999999999989,
+      "optimize": 1.749,
+      "curvature": 97.034,
+      "outputs": 0.863,
+      "total": 100.063,
+      "iterations": 6,
+      "nll": 8164.44111817428,
+      "gradient": 7.07162667354377e-07,
+      "inner_score": 1.42330591756945e-12,
+      "min_eigen": 0.133105915988189,
+      "min_chol": 2.86149651192297
+    },
+    {
+      "pair": 3,
+      "run_order": 1,
+      "position": null,
+      "method": "ad",
+      "threads": 1,
+      "hessian": 8.548,
+      "asymmetry": 2.55736852056698e-13,
+      "engine": "Rust_1",
+      "capture": 0.216000000000008,
+      "setup": 1.67500000000001,
+      "optimize": 0.481999999999999,
+      "curvature": 8.80099999999999,
+      "outputs": 0.765000000000015,
+      "total": 11.939,
+      "iterations": 6,
+      "nll": 8164.44111817428,
+      "gradient": 7.07163050797655e-07,
+      "inner_score": 1.23967502929645e-12,
+      "min_eigen": 0.133105915928997,
+      "min_chol": 2.86149651192297
+    },
+    {
+      "pair": 3,
+      "run_order": 2,
+      "position": 1,
+      "method": "difference",
+      "threads": 1,
+      "hessian": 104.995,
+      "asymmetry": null,
+      "engine": "RTMB",
+      "capture": 0.215000000000003,
+      "setup": 0.199999999999989,
+      "optimize": 1.78999999999999,
+      "curvature": 105.293,
+      "outputs": 1.21099999999996,
+      "total": 108.709,
+      "iterations": 6,
+      "nll": 8164.44111817428,
+      "gradient": 7.07162667354377e-07,
+      "inner_score": 1.42330591756945e-12,
+      "min_eigen": 0.133105915988189,
+      "min_chol": 2.86149651192297
+    },
+    {
+      "pair": 3,
+      "run_order": 3,
+      "position": 2,
+      "method": "ad",
+      "threads": 8,
+      "hessian": 5.02600000000001,
+      "asymmetry": 2.55736852056698e-13,
+      "engine": "Rust",
+      "capture": 0.244000000000028,
+      "setup": 2.36500000000001,
+      "optimize": 0.60899999999998,
+      "curvature": 5.649,
+      "outputs": 1.33699999999999,
+      "total": 10.204,
+      "iterations": 6,
+      "nll": 8164.44111817428,
+      "gradient": 7.07163050797655e-07,
+      "inner_score": 1.23967502929645e-12,
+      "min_eigen": 0.133105915928997,
+      "min_chol": 2.86149651192297
+    },
+    {
+      "pair": 4,
+      "run_order": 1,
+      "position": 1,
+      "method": "ad",
+      "threads": 8,
+      "hessian": 4.803,
+      "asymmetry": 2.55736852056698e-13,
+      "engine": "Rust",
+      "capture": 0.383000000000038,
+      "setup": 3.137,
+      "optimize": 0.767999999999972,
+      "curvature": 5.11000000000001,
+      "outputs": 1.72500000000002,
+      "total": 11.123,
+      "iterations": 6,
+      "nll": 8164.44111817428,
+      "gradient": 7.07163050797655e-07,
+      "inner_score": 1.23967502929645e-12,
+      "min_eigen": 0.133105915928997,
+      "min_chol": 2.86149651192297
+    },
+    {
+      "pair": 4,
+      "run_order": 2,
+      "position": 2,
+      "method": "difference",
+      "threads": 1,
+      "hessian": 133.9,
+      "asymmetry": null,
+      "engine": "RTMB",
+      "capture": 0.451999999999998,
+      "setup": 0.370000000000005,
+      "optimize": 3.28299999999996,
+      "curvature": 134.19,
+      "outputs": 1.02999999999997,
+      "total": 139.325,
+      "iterations": 6,
+      "nll": 8164.44111817428,
+      "gradient": 7.07162667354377e-07,
+      "inner_score": 1.42330591756945e-12,
+      "min_eigen": 0.133105915988189,
+      "min_chol": 2.86149651192297
+    },
+    {
+      "pair": 4,
+      "run_order": 3,
+      "position": null,
+      "method": "ad",
+      "threads": 1,
+      "hessian": 10.1619999999999,
+      "asymmetry": 2.55736852056698e-13,
+      "engine": "Rust_1",
+      "capture": 0.226999999999975,
+      "setup": 2.0680000000001,
+      "optimize": 0.552999999999997,
+      "curvature": 10.4399999999999,
+      "outputs": 0.879000000000019,
+      "total": 14.167,
+      "iterations": 6,
+      "nll": 8164.44111817428,
+      "gradient": 7.07163050797655e-07,
+      "inner_score": 1.23967502929645e-12,
+      "min_eigen": 0.133105915928997,
+      "min_chol": 2.86149651192297
+    }
+  ],
+  "discrepancies": [
+    {
+      "pair": 1,
+      "nll": 3.63797880709171e-12,
+      "fixed": 2.99760216648792e-15,
+      "mode": 1.77635683940025e-15,
+      "gradient": 1.60060853460209e-12,
+      "logdet": 2.27373675443232e-13,
+      "hessian_scaled": 5.72146549827238e-08,
+      "fixed_se_relative": 1.9262844652701e-09,
+      "log_se_relative": 1.61309410273702e-10,
+      "derived_relative": 6.68198829600897e-11,
+      "recruitment_se_relative": 1.61309410273702e-10,
+      "fishing_mode": 1.55431223447522e-15,
+      "rec_mode": 1.77635683940025e-15,
+      "fishing_log_se_relative": 1.03061004175231e-10,
+      "fishing_se_relative": 1.03060560086021e-10
+    },
+    {
+      "pair": 2,
+      "nll": 3.63797880709171e-12,
+      "fixed": 2.99760216648792e-15,
+      "mode": 1.77635683940025e-15,
+      "gradient": 1.60060853460209e-12,
+      "logdet": 2.27373675443232e-13,
+      "hessian_scaled": 5.72146549827238e-08,
+      "fixed_se_relative": 1.9262844652701e-09,
+      "log_se_relative": 1.61309410273702e-10,
+      "derived_relative": 6.68198829600897e-11,
+      "recruitment_se_relative": 1.61309410273702e-10,
+      "fishing_mode": 1.55431223447522e-15,
+      "rec_mode": 1.77635683940025e-15,
+      "fishing_log_se_relative": 1.03061004175231e-10,
+      "fishing_se_relative": 1.03060560086021e-10
+    },
+    {
+      "pair": 3,
+      "nll": 3.63797880709171e-12,
+      "fixed": 2.99760216648792e-15,
+      "mode": 1.77635683940025e-15,
+      "gradient": 1.60060853460209e-12,
+      "logdet": 2.27373675443232e-13,
+      "hessian_scaled": 5.72146549827238e-08,
+      "fixed_se_relative": 1.9262844652701e-09,
+      "log_se_relative": 1.61309410273702e-10,
+      "derived_relative": 6.68198829600897e-11,
+      "recruitment_se_relative": 1.61309410273702e-10,
+      "fishing_mode": 1.55431223447522e-15,
+      "rec_mode": 1.77635683940025e-15,
+      "fishing_log_se_relative": 1.03061004175231e-10,
+      "fishing_se_relative": 1.03060560086021e-10
+    },
+    {
+      "pair": 4,
+      "nll": 3.63797880709171e-12,
+      "fixed": 2.99760216648792e-15,
+      "mode": 1.77635683940025e-15,
+      "gradient": 1.60060853460209e-12,
+      "logdet": 2.27373675443232e-13,
+      "hessian_scaled": 5.72146549827238e-08,
+      "fixed_se_relative": 1.9262844652701e-09,
+      "log_se_relative": 1.61309410273702e-10,
+      "derived_relative": 6.68198829600897e-11,
+      "recruitment_se_relative": 1.61309410273702e-10,
+      "fishing_mode": 1.55431223447522e-15,
+      "rec_mode": 1.77635683940025e-15,
+      "fishing_log_se_relative": 1.03061004175231e-10,
+      "fishing_se_relative": 1.03060560086021e-10
+    }
+  ],
+  "serial_checks": [
+    {
+      "pair": 1,
+      "engine": "Rust_1",
+      "nll": 3.63797880709171e-12,
+      "fixed": 2.99760216648792e-15,
+      "mode": 1.77635683940025e-15,
+      "gradient": 1.60060853460209e-12,
+      "logdet": 2.27373675443232e-13,
+      "hessian_scaled": 5.72146549827238e-08,
+      "fixed_se_relative": 1.9262844652701e-09,
+      "log_se_relative": 1.61309410273702e-10,
+      "derived_relative": 6.68198829600897e-11,
+      "recruitment_se_relative": 1.61309410273702e-10,
+      "fishing_mode": 1.55431223447522e-15,
+      "rec_mode": 1.77635683940025e-15,
+      "fishing_log_se_relative": 1.03061004175231e-10,
+      "fishing_se_relative": 1.03060560086021e-10
+    },
+    {
+      "pair": 2,
+      "engine": "Rust_1",
+      "nll": 3.63797880709171e-12,
+      "fixed": 2.99760216648792e-15,
+      "mode": 1.77635683940025e-15,
+      "gradient": 1.60060853460209e-12,
+      "logdet": 2.27373675443232e-13,
+      "hessian_scaled": 5.72146549827238e-08,
+      "fixed_se_relative": 1.9262844652701e-09,
+      "log_se_relative": 1.61309410273702e-10,
+      "derived_relative": 6.68198829600897e-11,
+      "recruitment_se_relative": 1.61309410273702e-10,
+      "fishing_mode": 1.55431223447522e-15,
+      "rec_mode": 1.77635683940025e-15,
+      "fishing_log_se_relative": 1.03061004175231e-10,
+      "fishing_se_relative": 1.03060560086021e-10
+    },
+    {
+      "pair": 3,
+      "engine": "Rust_1",
+      "nll": 3.63797880709171e-12,
+      "fixed": 2.99760216648792e-15,
+      "mode": 1.77635683940025e-15,
+      "gradient": 1.60060853460209e-12,
+      "logdet": 2.27373675443232e-13,
+      "hessian_scaled": 5.72146549827238e-08,
+      "fixed_se_relative": 1.9262844652701e-09,
+      "log_se_relative": 1.61309410273702e-10,
+      "derived_relative": 6.68198829600897e-11,
+      "recruitment_se_relative": 1.61309410273702e-10,
+      "fishing_mode": 1.55431223447522e-15,
+      "rec_mode": 1.77635683940025e-15,
+      "fishing_log_se_relative": 1.03061004175231e-10,
+      "fishing_se_relative": 1.03060560086021e-10
+    },
+    {
+      "pair": 4,
+      "engine": "Rust_1",
+      "nll": 3.63797880709171e-12,
+      "fixed": 2.99760216648792e-15,
+      "mode": 1.77635683940025e-15,
+      "gradient": 1.60060853460209e-12,
+      "logdet": 2.27373675443232e-13,
+      "hessian_scaled": 5.72146549827238e-08,
+      "fixed_se_relative": 1.9262844652701e-09,
+      "log_se_relative": 1.61309410273702e-10,
+      "derived_relative": 6.68198829600897e-11,
+      "recruitment_se_relative": 1.61309410273702e-10,
+      "fishing_mode": 1.55431223447522e-15,
+      "rec_mode": 1.77635683940025e-15,
+      "fishing_log_se_relative": 1.03061004175231e-10,
+      "fishing_se_relative": 1.03060560086021e-10
+    }
+  ],
+  "sdreport_relative": [
+    {
+      "engine": "RTMB",
+      "SSB": 1.08911768492703e-11,
+      "pred_catch": 1.06581410364015e-14,
+      "recruitment": 5.04964958736309e-11,
+      "fishing": 1.2128020809854e-10,
+      "fixed_se": 1.66290647918288e-10,
+      "random_se": 1.21280985254657e-10
+    },
+    {
+      "engine": "Rust_1",
+      "SSB": 7.771105980936e-11,
+      "pred_catch": 1.23345778035855e-13,
+      "recruitment": 1.61406998877567e-10,
+      "fishing": 1.81386905495629e-10,
+      "fixed_se": 1.96212768255322e-09,
+      "random_se": 1.81387904696351e-10
+    },
+    {
+      "engine": "Rust",
+      "SSB": 7.771105980936e-11,
+      "pred_catch": 1.23345778035855e-13,
+      "recruitment": 1.61406998877567e-10,
+      "fishing": 1.81386905495629e-10,
+      "fixed_se": 1.96212768255322e-09,
+      "random_se": 1.81387904696351e-10
+    }
+  ],
+  "shift_check": [
+    {
+      "shift": 0,
+      "log_rec_devs": 7940.71590225175,
+      "log_F_devs": 7940.71590225175
+    },
+    {
+      "shift": -30,
+      "log_rec_devs": 2371767.12887362,
+      "log_F_devs": 3221634.14102427
+    },
+    {
+      "shift": -70,
+      "log_rec_devs": 2422428.70533778,
+      "log_F_devs": 3221635.22889036
+    },
+    {
+      "shift": -100,
+      "log_rec_devs": 2422428.70533778,
+      "log_F_devs": 3221635.22889036
+    },
+    {
+      "shift": -400,
+      "log_rec_devs": 2422428.70533778,
+      "log_F_devs": 3221635.22889036
+    }
+  ],
+  "F_scale_error": 1.66533453693773e-16,
+  "estimates": [
+    {
+      "variant": "recruitment",
+      "engine": "RTMB",
+      "quantity": "SSB",
+      "estimate": 3278.07645593017,
+      "se": 377.71450081653
+    },
+    {
+      "variant": "recruitment",
+      "engine": "RTMB",
+      "quantity": "pred_catch",
+      "estimate": 1298.09793197445,
+      "se": 64.6251128278279
+    },
+    {
+      "variant": "recruitment",
+      "engine": "RTMB",
+      "quantity": "recruitment",
+      "estimate": 20253.6639391139,
+      "se": 8867.38758611168
+    },
+    {
+      "variant": "recruitment",
+      "engine": "RTMB",
+      "quantity": "fishing",
+      "estimate": 0.163557056794115,
+      "se": 0.0451094173287389
+    },
+    {
+      "variant": "recruitment",
+      "engine": "RTMB",
+      "quantity": "log_q_ats",
+      "estimate": -0.662558475548882,
+      "se": 0.0661271649562892
+    },
+    {
+      "variant": "recruitment",
+      "engine": "RTMB",
+      "quantity": "log_q_cpue",
+      "estimate": -0.11409832023509,
+      "se": 0.165223134324034
+    },
+    {
+      "variant": "recruitment",
+      "engine": "RTMB",
+      "quantity": "log_q_avo",
+      "estimate": -8.23664026870122,
+      "se": 0.0766790525857051
+    },
+    {
+      "variant": "recruitment",
+      "engine": "Rust",
+      "quantity": "SSB",
+      "estimate": 3278.07645593017,
+      "se": 377.714500698385
+    },
+    {
+      "variant": "recruitment",
+      "engine": "Rust",
+      "quantity": "pred_catch",
+      "estimate": 1298.09793197445,
+      "se": 64.6251128271677
+    },
+    {
+      "variant": "recruitment",
+      "engine": "Rust",
+      "quantity": "recruitment",
+      "estimate": 20253.6639391139,
+      "se": 8867.38758606713
+    },
+    {
+      "variant": "recruitment",
+      "engine": "Rust",
+      "quantity": "fishing",
+      "estimate": 0.163557056794115,
+      "se": 0.0451094173274469
+    },
+    {
+      "variant": "recruitment",
+      "engine": "Rust",
+      "quantity": "log_q_ats",
+      "estimate": -0.662558475548881,
+      "se": 0.0661271649592067
+    },
+    {
+      "variant": "recruitment",
+      "engine": "Rust",
+      "quantity": "log_q_cpue",
+      "estimate": -0.11409832023509,
+      "se": 0.165223134311578
+    },
+    {
+      "variant": "recruitment",
+      "engine": "Rust",
+      "quantity": "log_q_avo",
+      "estimate": -8.23664026870122,
+      "se": 0.0766790525846795
+    },
+    {
+      "variant": "both",
+      "engine": "RTMB",
+      "quantity": "SSB",
+      "estimate": 3281.60492631855,
+      "se": 378.090345939808
+    },
+    {
+      "variant": "both",
+      "engine": "RTMB",
+      "quantity": "pred_catch",
+      "estimate": 1297.95199486693,
+      "se": 64.6199068370419
+    },
+    {
+      "variant": "both",
+      "engine": "RTMB",
+      "quantity": "recruitment",
+      "estimate": 20256.0343660155,
+      "se": 8869.65586503611
+    },
+    {
+      "variant": "both",
+      "engine": "RTMB",
+      "quantity": "fishing",
+      "estimate": 0.16275983110472,
+      "se": 0.0448002603811425
+    },
+    {
+      "variant": "both",
+      "engine": "RTMB",
+      "quantity": "log_q_ats",
+      "estimate": -0.665597291451888,
+      "se": 0.0661258495222064
+    },
+    {
+      "variant": "both",
+      "engine": "RTMB",
+      "quantity": "log_q_cpue",
+      "estimate": -0.12267693160511,
+      "se": 0.166904856764845
+    },
+    {
+      "variant": "both",
+      "engine": "RTMB",
+      "quantity": "log_q_avo",
+      "estimate": -8.24010593485011,
+      "se": 0.0766817343249681
+    },
+    {
+      "variant": "both",
+      "engine": "Rust",
+      "quantity": "SSB",
+      "estimate": 3281.60492631855,
+      "se": 378.090345914544
+    },
+    {
+      "variant": "both",
+      "engine": "Rust",
+      "quantity": "pred_catch",
+      "estimate": 1297.95199486693,
+      "se": 64.6199068370332
+    },
+    {
+      "variant": "both",
+      "engine": "Rust",
+      "quantity": "recruitment",
+      "estimate": 20256.0343660155,
+      "se": 8869.65586507168
+    },
+    {
+      "variant": "both",
+      "engine": "Rust",
+      "quantity": "fishing",
+      "estimate": 0.16275983110472,
+      "se": 0.0448002603789388
+    },
+    {
+      "variant": "both",
+      "engine": "Rust",
+      "quantity": "log_q_ats",
+      "estimate": -0.665597291451888,
+      "se": 0.0661258495287655
+    },
+    {
+      "variant": "both",
+      "engine": "Rust",
+      "quantity": "log_q_cpue",
+      "estimate": -0.12267693160511,
+      "se": 0.166904856773371
+    },
+    {
+      "variant": "both",
+      "engine": "Rust",
+      "quantity": "log_q_avo",
+      "estimate": -8.24010593485011,
+      "se": 0.0766817343340437
+    },
+    {
+      "variant": "centered",
+      "engine": "RTMB",
+      "quantity": "SSB",
+      "estimate": 3244.28550266703,
+      "se": 374.800060939178
+    },
+    {
+      "variant": "centered",
+      "engine": "RTMB",
+      "quantity": "pred_catch",
+      "estimate": 1297.12651929552,
+      "se": 64.5782166578808
+    },
+    {
+      "variant": "centered",
+      "engine": "RTMB",
+      "quantity": "recruitment",
+      "estimate": 18115.9272963291,
+      "se": 8051.36900963131
+    },
+    {
+      "variant": "centered",
+      "engine": "RTMB",
+      "quantity": "fishing",
+      "estimate": 0.164667362671411,
+      "se": 0.0453744950394783
+    },
+    {
+      "variant": "centered",
+      "engine": "RTMB",
+      "quantity": "log_q_ats",
+      "estimate": -0.665310644703032,
+      "se": 0.0661225913926884
+    },
+    {
+      "variant": "centered",
+      "engine": "RTMB",
+      "quantity": "log_q_cpue",
+      "estimate": -0.122066529510663,
+      "se": 0.16685789604127
+    },
+    {
+      "variant": "centered",
+      "engine": "RTMB",
+      "quantity": "log_q_avo",
+      "estimate": -8.23953961562712,
+      "se": 0.0766680620063688
+    },
+    {
+      "variant": "centered",
+      "engine": "Rust",
+      "quantity": "SSB",
+      "estimate": 3244.28550266703,
+      "se": 374.800060833477
+    },
+    {
+      "variant": "centered",
+      "engine": "Rust",
+      "quantity": "pred_catch",
+      "estimate": 1297.12651929552,
+      "se": 64.5782166577513
+    },
+    {
+      "variant": "centered",
+      "engine": "Rust",
+      "quantity": "recruitment",
+      "estimate": 18115.927296329,
+      "se": 8051.36900531761
+    },
+    {
+      "variant": "centered",
+      "engine": "Rust",
+      "quantity": "fishing",
+      "estimate": 0.164667362671411,
+      "se": 0.0453744950401128
+    },
+    {
+      "variant": "centered",
+      "engine": "Rust",
+      "quantity": "log_q_ats",
+      "estimate": -0.665310644703032,
+      "se": 0.0661225913865867
+    },
+    {
+      "variant": "centered",
+      "engine": "Rust",
+      "quantity": "log_q_cpue",
+      "estimate": -0.122066529510662,
+      "se": 0.166857895943349
+    },
+    {
+      "variant": "centered",
+      "engine": "Rust",
+      "quantity": "log_q_avo",
+      "estimate": -8.23953961562712,
+      "se": 0.0766680620071639
+    }
+  ],
+  "centered": {
+    "timings": [
+      {
+        "pair": 1,
+        "run_order": 1,
+        "position": 1,
+        "method": "difference",
+        "threads": 1,
+        "hessian": 144.149,
+        "asymmetry": null,
+        "engine": "RTMB",
+        "capture": 0.229,
+        "setup": 0.228999999999999,
+        "optimize": 3.678,
+        "curvature": 144.436,
+        "outputs": 1.232,
+        "total": 149.804,
+        "iterations": 7,
+        "nll": 8161.67795070113,
+        "gradient": 1.0884231471664e-07,
+        "inner_score": 1.24833476888853e-12,
+        "min_eigen": 0.133052776870871,
+        "min_chol": 4.19685807887866
+      },
+      {
+        "pair": 1,
+        "run_order": 2,
+        "position": 2,
+        "method": "ad",
+        "threads": 6,
+        "hessian": 4.81999999999999,
+        "asymmetry": 1.40953013850323e-13,
+        "engine": "Rust",
+        "capture": 0.23599999999999,
+        "setup": 5.238,
+        "optimize": 0.676000000000016,
+        "curvature": 5.10399999999998,
+        "outputs": 0.865000000000009,
+        "total": 12.119,
+        "iterations": 7,
+        "nll": 8161.67795070114,
+        "gradient": 1.08843025259375e-07,
+        "inner_score": 2.34490205031079e-12,
+        "min_eigen": 0.133052776778109,
+        "min_chol": 4.19685807887866
+      }
+    ],
+    "discrepancies": [
+      {
+        "pair": 1,
+        "nll": 3.63797880709171e-12,
+        "fixed": 1.83186799063151e-15,
+        "mode": 4.67681449123347e-15,
+        "gradient": 1.2369272273105e-12,
+        "logdet": 1.13686837721616e-13,
+        "hessian_scaled": 6.5354008976287e-08,
+        "fixed_se_relative": 1.94152116606006e-09,
+        "log_se_relative": 5.35770650067491e-10,
+        "derived_relative": 5.3577242642433e-10,
+        "recruitment_se_relative": 5.3577242642433e-10,
+        "fishing_mode": 2.22044604925031e-15,
+        "rec_mode": 3.5527136788005e-15,
+        "fishing_log_se_relative": 1.07241615587839e-09,
+        "fishing_se_relative": 1.07241526769997e-09
+      }
+    ],
+    "archive_error": 0,
+    "sdreport": [
+      {
+        "engine": "RTMB",
+        "log_rec": 5.02931030155196e-13,
+        "log_F": 7.105427357601e-14,
+        "SSB": 1.11022302462516e-15,
+        "fixed_se": 5.02486940945346e-13
+      },
+      {
+        "engine": "Rust",
+        "log_rec": 5.35772981535843e-10,
+        "log_F": 1.0724212629043e-09,
+        "SSB": 2.82021073161332e-10,
+        "fixed_se": 1.94152227628308e-09
+      }
+    ],
+    "fixed": 1085,
+    "random": 120
+  }
+}

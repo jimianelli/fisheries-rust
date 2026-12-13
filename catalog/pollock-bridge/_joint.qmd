@@ -1,0 +1,142 @@
+## Recruitment and fishing mortality as random effects {#joint-effects}
+
+Adding annual fishing mortality (F) to the Laplace calculation reduced the 2024 estimate of mean F by **`r fmt(abs(joint_delta["fishing"]))`%** relative to the recruitment-only fit. Female spawning biomass rose **`r fmt(joint_delta["SSB"])`%**. RTMB and Rust agreed on all four 2024 quantities and their standard errors to the precision shown below.
+
+The full fit took **`r fmt(jt_total["RTMB"])` seconds in RTMB**, **`r fmt(jt_total["Rust_1"])` seconds in Rust with one worker** and **`r fmt(jt_total["Rust"])` seconds in Rust with eight Hessian workers**. These medians come from four rounds of fresh fits on the same machine.
+
+::: {.callout-important}
+## What this comparison establishes
+
+The original code stores annual log **levels** in both deviation vectors. Each penalty measures departures from the series mean. Shifting all 61 log-F values together leaves that penalty unchanged. At very low F, a small offset inside the catch logarithm keeps the catch penalty finite. This creates a flat tail, even though the fitted mode has positive curvature. Treat the 122-level fit as a **local Laplace benchmark**. The [centered fit](#centered-effects) estimates both overall levels separately and integrates only the deviations. This choice lowered 2024 recruitment by **`r fmt(abs(center_delta["recruitment"]),1)`%**.
+:::
+
+### A joint calculation for all 61 years
+
+The model uses `exp(log_F_devs)` as annual F and multiplies it by age-specific fishery selectivity. Selectivity averages one across the 15 modeled ages each year. Thus the annual scalar is the arithmetic mean of F at ages 1–15+, weighted equally by age. Its units are per year. [F at age](https://github.com/jimianelli/rtmb_ebswp/blob/0427907f176b9aa251e6669746416b51d98b9347/R/Rpm.R#L83-L95) · [Selectivity normalization](https://github.com/jimianelli/rtmb_ebswp/blob/0427907f176b9aa251e6669746416b51d98b9347/R/model_funs.R#L16-L47)
+
+```r
+ref <- RTMB::MakeADFun(model$rpm, input$parms, map = input$map_obj,
+                       random = c("log_rec_devs", "log_F_devs"), silent = TRUE)
+```
+
+Both engines integrated 61 log recruitment levels and 61 log-F levels together and estimated the remaining **1,083 fixed parameters**. We retained the archived observations, parameter map, stock–recruit terms, `sigr = 1` and both original penalties. The uncertainty calculation includes covariance between recruitment and fishing mortality. [Original penalties](https://github.com/jimianelli/rtmb_ebswp/blob/0427907f176b9aa251e6669746416b51d98b9347/R/Rpm.R#L363-L371)
+
+### What changed in the 2024 estimates? {#joint-estimates}
+
+```{r}
+#| label: tbl-joint-estimates
+#| tbl-cap: "Estimates ± one standard error. The first numeric column uses RTMB with recruitment random and annual F fixed. The next two integrate both annual series. SSB is female spawning biomass. The last three rows show fitted log catchability."
+labels_joint <- c(metrics,log_q_ats="Log catchability (ATS)",log_q_cpue="Log catchability (CPUE)",
+                  log_q_avo="Log catchability (AVO)")
+both_est |>
+  transmute(quantity=unname(labels_joint[quantity]),
+            previous=est_se(estimate_recruitment_RTMB,se_recruitment_RTMB),
+            RTMB=est_se(estimate_both_RTMB,se_both_RTMB),
+            Rust=est_se(estimate_both_Rust,se_both_Rust)) |>
+  gt() |>
+  tab_spanner(label="Recruitment and F random",columns=c(RTMB,Rust)) |>
+  cols_label(quantity="Quantity",previous="Recruitment only") |>
+  cols_align("right",columns=-quantity) |>
+  tab_style(style=cell_text(whitespace="nowrap"),locations=cells_body(columns=-quantity)) |>
+  tab_options(table.width=pct(100),data_row.padding=px(9),table.font.size=px(14))
+```
+
+The 2024 change in recruitment was `r fmt(joint_delta["recruitment"],3)`%. The earlier years show larger differences. The largest decrease in annual F was `r fmt(-min(joint_annual$F_change))`% in `r joint_annual$year[which.min(joint_annual$F_change)]` and the largest increase was `r fmt(max(joint_annual$F_change))`% in `r joint_annual$year[which.max(joint_annual$F_change)]`. The comparisons across specifications use RTMB throughout.
+
+```{r}
+#| label: fig-joint-f
+#| fig-cap: "Annual fishing mortality and the change from integrating both series. Above, the band spans one standard error either side of the RTMB estimate. Rust estimates appear as open circles. Below, each line gives the percentage change from the recruitment-only fit for that year."
+#| fig-alt: "Annual mean fishing mortality tracks closely across RTMB and Rust. Relative to the recruitment-only model, mean F declines most in 1968 and increases most in 1974."
+#| fig-width: 7.8
+#| fig-height: 5.6
+#| fig-dpi: 160
+panels <- c("Mean F across ages 1–15+ (per year)","Change from recruitment-only fit (%)")
+fseries <- joint_annual |> mutate(panel=factor(panels[1],levels=panels))
+delta_series <- joint_annual |>
+  select(year,F_change,R_change) |>
+  tidyr::pivot_longer(-year,names_to="series",values_to="change") |>
+  mutate(panel=factor(panels[2],levels=panels))
+ggplot() +
+  geom_ribbon(data=fseries,aes(x=year,ymin=mean_F_per_year_RTMB-mean_F_se_per_year_RTMB,
+                               ymax=mean_F_per_year_RTMB+mean_F_se_per_year_RTMB),fill="#d6e9eb") +
+  geom_line(data=fseries,aes(year,mean_F_per_year_RTMB),colour="#065e68",linewidth=.85) +
+  geom_point(data=fseries,aes(year,mean_F_per_year_Rust),colour="#8c391d",shape=1,size=2) +
+  geom_hline(data=distinct(delta_series,panel),aes(yintercept=0),colour="#7993a0",linewidth=.4) +
+  geom_line(data=delta_series,aes(year,change,colour=series,linetype=series),linewidth=.85) +
+  facet_wrap(~panel,ncol=1,scales="free_y") +
+  scale_x_continuous(breaks=seq(1964,2024,10),expand=expansion(mult=.045)) +
+  scale_colour_manual(name=NULL,values=c(F_change="#065e68",R_change="#9a421e"),
+                      labels=c("Mean F","Age-1 recruitment")) +
+  scale_linetype_manual(name=NULL,values=c(F_change="solid",R_change="dashed"),
+                        labels=c("Mean F","Age-1 recruitment")) +
+  labs(x="Year",y=NULL) +
+  ggthemes::theme_few(base_size=12) +
+  theme(legend.position="bottom",panel.border=element_blank(),
+        panel.grid.major.y=element_line(colour="#e0eaee"),
+        strip.background=element_blank(),strip.text=element_text(hjust=0,face="bold"),
+        text=element_text(colour="#14283a"))
+```
+
+[Download the 1964–2024 estimates and standard errors (CSV)](annual-recruitment-f.csv). The CSV reports recruitment in millions of age-1 fish and mean F per year for each engine and specification.
+
+### Fit time and numerical agreement {#joint-timing}
+
+Each engine reached a marginal negative log likelihood of **`r fmt(jt$nll[1],9)`** in `r jt$iterations[1]` optimizer updates. Across the four matched rounds, the largest absolute differences were `r sci(max(je$fixed))` in fixed-parameter estimates, `r sci(max(je$rec_mode))` in log recruitment and `r sci(max(je$fishing_mode))` in log F.
+
+```{r}
+#| label: tbl-joint-time
+#| tbl-cap: "Median elapsed seconds for the joint fit. Each of the three implementations ran four times. The order reversed within each pair of rounds. Each total is the median of the individual complete fits."
+joint_fields <- c("prepare","optimize","hessian","checks","outputs","total")
+data.frame(stage=c("Record and prepare model","Optimize","Marginal Hessian","Checks",
+                   "SEs and outputs","Complete fit"),
+           RTMB=unlist(jt_med[1,joint_fields]),serial=unlist(jt_med[2,joint_fields]),
+           parallel=unlist(jt_med[3,joint_fields]),row.names=NULL) |>
+  gt() |>
+  tab_spanner(label="Rust direct AD",columns=c(serial,parallel)) |>
+  cols_label(stage="Stage",serial="1 worker",parallel="8 workers") |>
+  fmt_number(columns=-stage,decimals=3) |>
+  tab_style(style=cell_text(weight="bold"),locations=cells_body(rows=c(3,6))) |>
+  tab_options(table.width=pct(100),table.font.size=px(15),data_row.padding=px(9))
+```
+
+The median complete fit was **`r fmt(jt_total["RTMB"]/jt_total["Rust_1"],1)`× as fast in Rust with one worker** and **`r fmt(jt_total["RTMB"]/jt_total["Rust"],1)`× as fast with eight** relative to RTMB. Elapsed times varied across rounds. RTMB took `r jt_range("RTMB")` seconds, single-worker Rust took `r jt_range("Rust_1")` seconds and eight-worker Rust took `r jt_range("Rust")` seconds. All four rounds contribute to each median.
+
+The main difference was the 1,083 × 1,083 marginal Hessian. The RTMB reference used 2,166 gradient evaluations for central differences at a step of 10⁻⁵. Rust differentiated the Laplace approximation directly, including how the conditional modes and log determinant change. One and eight workers returned identical Hessians in every round.
+
+Both series share one dense 122 × 122 conditional Hessian. All `r fmt(joint$sparse$lower_nnz,0)` lower-triangle entries occur in its structure. The reusable Rust derivative graph grew from `r fmt(lap$sparse$graph_nodes,0)` operations with recruitment alone to `r fmt(joint$sparse$graph_nodes,0)` here. Each run included fresh model recording and engine preparation. The one-time Rust build took `r fmt(joint$build_s)` seconds outside the timed runs.
+
+**Checks across 12 fits.** The maximum absolute gradients were `r sci(max(jt$gradient))` for the fixed parameters and `r sci(max(jt$inner_score))` for the random effects. Every conditional and marginal Hessian was positive definite. The smallest marginal eigenvalue was `r fmt(min(jt$min_eigen),6)`. The largest relative differences in standard errors were `r sci(max(je$fixed_se_relative))` for fixed parameters, `r sci(max(je$recruitment_se_relative))` for annual recruitment and `r sci(max(je$fishing_se_relative))` for annual F.
+
+An independent `RTMB::sdreport()` calculation checked both annual series, the 2024 biomass and catch estimates, their standard errors, and all fixed and random parameter standard errors. The largest relative discrepancy for Rust was `r sci(j_sd)`. Estimates use the fitted conditional modes. The delta-method standard errors include conditional variation and fixed-parameter uncertainty.
+
+### Separating the two means from annual deviations {#centered-effects}
+
+Recruitment was most sensitive to the treatment of the two means in the final year. The 2024 estimate fell from **`r fmt(both_est$estimate_both_RTMB[3],3)` to `r fmt(both_est$estimate_centered_RTMB[3],3)` billion** age-1 fish. For scale, that difference was `r fmt(abs(both_est$estimate_both_RTMB[3]-both_est$estimate_centered_RTMB[3])/both_est$se_both_RTMB[3])` times the standard error of the original estimate. The median absolute change across all 61 years was `r fmt(median(abs(center_change)))`%. This comparison changes the treatment of both means together, so the difference reflects their combined effect.
+
+We checked how the original objective behaves when an entire annual series shifts. Holding other parameters at their archived values, we subtracted 70, 100 and 400 from every log-F value. To the displayed precision, all three shifts gave the same finite joint negative log likelihood of `r fmt(tail(joint$shift_check$log_F_devs,1),3)`. Repeating the check for recruitment gave `r fmt(tail(joint$shift_check$log_rec_devs,1),3)`. These are extreme diagnostic inputs. The likelihood at such values is tiny, but a tail that stays positive over an unbounded range prevents a finite integral. [Catch likelihood and offset](https://github.com/jimianelli/rtmb_ebswp/blob/0427907f176b9aa251e6669746416b51d98b9347/R/model_funs.R#L277-L285) · [Stock–recruit residuals](https://github.com/jimianelli/rtmb_ebswp/blob/0427907f176b9aa251e6669746416b51d98b9347/R/model_funs.R#L398-L430)
+
+For a second fit, we estimated **mean log recruitment and mean log F as fixed parameters**. Each series still has 61 annual deviations, constrained to sum to zero. That leaves 60 independent coordinates per series, or **120 random effects and 1,085 fixed parameters**. An orthonormal basis preserves the original sum-of-squares penalties. This keeps both common shifts outside the integral and carries the uncertainty in each mean into the annual estimates.
+
+```{r}
+#| label: tbl-centered
+#| tbl-cap: "2024 estimates ± one standard error when annual deviations sum to zero. The last column gives the percent change from the 122-level fit, using RTMB for both estimates."
+both_est |>
+  slice_head(n=4) |>
+  transmute(change=unname(center_delta[quantity]),
+            quantity=unname(metrics[quantity]),
+            RTMB=est_se(estimate_centered_RTMB,se_centered_RTMB),
+            Rust=est_se(estimate_centered_Rust,se_centered_Rust)) |>
+  select(quantity,RTMB,Rust,change) |>
+  gt() |>
+  cols_label(quantity="Quantity",change="Change (%)") |>
+  cols_align("right",columns=-quantity) |>
+  fmt_number(columns=change,decimals=3,force_sign=TRUE) |>
+  tab_style(style=cell_text(whitespace="nowrap"),locations=cells_body(columns=-quantity)) |>
+  tab_options(table.width=pct(100),data_row.padding=px(9),table.font.size=px(14))
+```
+
+This separate pair took **`r fmt(center$timings$total[1])` seconds in RTMB** and **`r fmt(center$timings$total[2])` seconds in Rust**. The larger derivative graph limited Rust to `r center$timings$threads[2]` Hessian workers under the same memory budget. These times describe one run per engine. The four-round medians above cover the original 122 levels.
+
+Both engines reached the same marginal negative log likelihood of `r fmt(center$timings$nll[1],8)` in `r center$timings$iterations[1]` updates. The conditional and marginal Hessians were positive definite and the largest fixed-parameter gradient was `r sci(max(center$timings$gradient))`. The largest relative difference in a fixed-parameter standard error was `r sci(center$discrepancies$fixed_se_relative)`. For annual recruitment and F standard errors, the respective differences were `r sci(center$discrepancies$recruitment_se_relative)` and `r sci(center$discrepancies$fishing_se_relative)`. We also checked the annual log levels and their uncertainty with `RTMB::sdreport()`. Compare objective values **within each specification**. Integrating different numbers of effects changes the objective, so these values alone cannot rank the models.
+
+[Download the timing records, estimates and validation checks (JSON)](joint.json) · [Download all three annual series comparisons (CSV)](annual-recruitment-f.csv)

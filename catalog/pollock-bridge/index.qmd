@@ -1,6 +1,6 @@
 ---
 title: "EBS pollock from ADMB to RTMB to Rust"
-description: "RTMB and Rust fits of the 2024 eastern Bering Sea pollock model with annual recruitment as fixed effects and as Laplace-integrated random effects."
+description: "Compare RTMB and Rust Laplace fits, timings and uncertainty for eastern Bering Sea pollock with recruitment and fishing mortality as random effects."
 title-block-style: none
 lightbox: true
 format:
@@ -97,6 +97,76 @@ ssb_change <- 100*(lap_est$estimate_RTMB[lap_est$quantity=="SSB"]/
   with(test$estimates,estimate[engine=="RTMB" & quantity=="SSB"])-1)
 low <- annual[which.min(annual$change),]
 high <- annual[which.max(annual$change),]
+
+joint <- jsonlite::read_json("joint.json",simplifyVector=TRUE)
+series <- read.csv("annual-recruitment-f.csv")
+jt <- joint$timings
+je <- joint$discrepancies
+center <- joint$centered
+stopifnot(joint$fixed==1083L,joint$random==122L,center$fixed==1085L,center$random==120L,
+          joint$fixed+joint$random==test$parameters,identical(joint$years,test$years),
+          nrow(jt)==12L,all(table(jt$pair,jt$engine)==1L),
+          all(jt$iterations==6L),all(jt$gradient<1e-6),all(jt$inner_score<1e-4),
+          min(jt$min_eigen)>0,min(jt$min_chol)>0,
+          all(jt$threads==ifelse(jt$engine=="Rust",8L,1L)),
+          max(abs(joint$joint_nll+.5*(joint$logdet-122*log(2*pi))-jt$nll))<1e-7,
+          max(je$mode,je$nll,je$fixed)<1e-6,max(je$hessian_scaled)<1e-5,
+          max(as.matrix(je[grepl("relative",names(je))]))<1e-6,
+          max(as.matrix(joint$sdreport_relative[,-1]))<1e-6,
+          nrow(series)==366L,all(table(series$variant,series$engine,series$year)==1L),
+          all(series$mean_F_per_year>0),all(series$mean_F_se_per_year>0),
+          all(series$recruitment_millions>0),all(series$recruitment_se_millions>0),
+          identical(center$timings$engine,c("RTMB","Rust")),all(center$timings$iterations==7L),
+          max(center$timings$gradient)<1e-4,max(center$timings$inner_score)<1e-4,
+          min(center$timings$min_eigen)>0,min(center$timings$min_chol)>0,
+          max(center$discrepancies$mode,center$discrepancies$fixed,center$discrepancies$nll)<1e-6,
+          max(as.matrix(center$discrepancies[grepl("relative",names(center$discrepancies))]))<1e-6,
+          max(as.matrix(center$sdreport[,-1]))<1e-6,center$archive_error<1e-7)
+jt_med <- jt |>
+  mutate(prepare=capture+setup,checks=curvature-hessian) |>
+  group_by(engine) |>
+  summarise(across(c(prepare,optimize,hessian,checks,outputs,total),median)) |>
+  arrange(match(engine,c("RTMB","Rust_1","Rust")))
+jt_total <- setNames(jt_med$total,jt_med$engine)
+jt_range <- function(key) paste(fmt(range(jt$total[jt$engine==key])),collapse="–")
+joint_annual <- series |>
+  filter(variant=="both") |>
+  tidyr::pivot_wider(names_from=engine,values_from=c(mean_F_per_year,mean_F_se_per_year,
+                                                    recruitment_millions,recruitment_se_millions)) |>
+  arrange(year)
+previous_annual <- series |> filter(variant=="recruitment",engine=="RTMB") |> arrange(year)
+stopifnot(identical(joint_annual$year,1964:2024),identical(previous_annual$year,joint_annual$year),
+          max(abs(previous_annual$recruitment_millions/annual$RTMB-1))<1e-9,
+          with(joint_annual,max(abs(mean_F_per_year_Rust/mean_F_per_year_RTMB-1)))<1e-8,
+          with(joint_annual,max(abs(recruitment_millions_Rust/recruitment_millions_RTMB-1)))<1e-8)
+joint_annual <- joint_annual |>
+  mutate(F_change=100*(mean_F_per_year_RTMB/previous_annual$mean_F_per_year-1),
+         R_change=100*(recruitment_millions_RTMB/previous_annual$recruitment_millions-1))
+metrics <- c(SSB="SSB (thousand\u00a0t)",pred_catch="Predicted catch (thousand\u00a0t)",
+             recruitment="Age-1 fish (billions)",fishing="Mean F (per year)")
+both_est <- joint$estimates |>
+  mutate(across(c(estimate,se),~if_else(quantity=="recruitment",.x/1000,.x))) |>
+  tidyr::pivot_wider(names_from=c(variant,engine),values_from=c(estimate,se)) |>
+  arrange(match(quantity,names(metrics)))
+stopifnot(nrow(both_est)==7L, all(names(metrics)==both_est$quantity[1:4]),
+          max(abs(both_est$estimate_both_RTMB-both_est$estimate_both_Rust))<1e-6,
+          max(abs(both_est$se_both_RTMB/both_est$se_both_Rust-1))<1e-6,
+          max(abs(both_est$se_centered_RTMB/both_est$se_centered_Rust-1))<1e-6)
+get_change <- function(a,b) setNames(100*(a[1:4]/b[1:4]-1),names(metrics))
+joint_delta <- with(both_est,get_change(estimate_both_RTMB,estimate_recruitment_RTMB))
+center_delta <- with(both_est,get_change(estimate_centered_RTMB,estimate_both_RTMB))
+center_annual <- series |> filter(variant=="centered",engine=="RTMB") |> arrange(year)
+stopifnot(identical(center_annual$year,joint_annual$year))
+center_change <- 100*(center_annual$recruitment_millions/joint_annual$recruitment_millions_RTMB-1)
+stopifnot(joint_annual$year[which.max(abs(center_change))]==2024L,
+          abs(tail(center_change,1)-center_delta["recruitment"])<1e-7)
+est_se <- function(est,se) {
+  digits <- c(2L,2L,3L,5L,4L,4L,4L)
+  vapply(seq_along(est),function(i)
+    paste0(fmt(est[i],digits[i])," ±\u00a0",fmt(se[i],digits[i])),character(1))
+}
+j_sd <- max(as.matrix(filter(joint$sdreport_relative,engine=="Rust")[,-1]))
+
 ```
 
 ::: {.bridge-story}
@@ -107,12 +177,12 @@ high <- annual[which.max(annual$change),]
 
 # ADMB → RTMB → Rust {#pollock-bridge .unlisted .unnumbered}
 
-RTMB and Rust agreed on spawning biomass, catch and recruitment in both experiments. With recruitment fitted as fixed effects, the median complete fit took **`r fmt(times["RTMB"])` seconds in RTMB and `r fmt(times["Rust"])` seconds in Rust**. With 61 recruitment effects integrated by Laplace approximation, the full fit took **`r fmt(full["RTMB"],3)` seconds in RTMB and `r fmt(full["Rust"],3)` seconds in Rust** using eight workers for the Rust Hessian.
+When we integrated 61 years of recruitment and fishing mortality together, the complete fit took **`r fmt(jt_total["RTMB"])` seconds in RTMB** and **`r fmt(jt_total["Rust"])` seconds in Rust** with eight workers on the Hessian. The engines agreed on estimates and standard errors. How we treated the two long-term means changed 2024 recruitment by **`r fmt(abs(center_delta["recruitment"]),1)`%**.
 
 :::
 
 ::: {.bridge-links}
-[Model history](#history) [Estimates](#estimates) [Fit times](#timing) [Recruitment as a random effect](#recruitment) [Hessian timing](#laplace-timing) [Methods and data](#methods)
+[Model history](#history) [Estimates](#estimates) [Fit times](#timing) [Recruitment as a random effect](#recruitment) [Hessian timing](#laplace-timing) [Recruitment and F](#joint-effects) [Centered deviations](#centered-effects) [Methods and data](#methods)
 :::
 
 ## From the ADMB template to a Rust fit {#history}
@@ -125,7 +195,7 @@ At the archived ADMB parameter values, the R implementation reproduced 26 report
 
 **RTMB → Rust.** RTMB recorded the R likelihood as a sequence of `r fmt(test$nodes,0)` operations. A C++ adapter exported the operations, their dependencies and the parameter order. Rust replayed that sequence and differentiated it to supply the optimizer with a gradient and a Hessian. The pollock model required support for raising a value to a power, which occurred `r fmt(test$powers,0)` times. The implementation handles that operation for other models, too.
 
-The original parameter map leaves **`r fmt(test$parameters,0)` free fixed effects**, including annual deviations. This case tests a full fixed-effect Hessian and the resulting uncertainty estimates. The [second experiment](#recruitment) integrates the annual recruitment effects while keeping the rest of this map intact. The separate [pRUStAM walkthrough](https://jimianelli.github.io/pRUStAM/model26-walkthrough.html) follows Model 26.0 against Rceattle and TMB.
+The original parameter map leaves **`r fmt(test$parameters,0)` free fixed effects**, including annual deviations. This case tests a full fixed-effect Hessian and the resulting uncertainty estimates. The [next experiment](#recruitment) integrates annual recruitment. The [joint experiment](#joint-effects) adds fishing mortality and checks the effect of separating the overall levels from annual changes. The separate [pRUStAM walkthrough](https://jimianelli.github.io/pRUStAM/model26-walkthrough.html) follows Model 26.0 against Rceattle and TMB.
 
 ## Fixed effects and the 2024 estimates {#estimates}
 
@@ -203,7 +273,7 @@ ref <- RTMB::MakeADFun(model$rpm, input$parms, map = input$map_obj,
                        random = "log_rec_devs", silent = TRUE)
 ```
 
-The name `log_rec_devs` comes from the original model. With `log_avgrec` fixed at zero, its entries are log recruitment levels. The model penalizes departures from their mean over all 61 years. The stock–recruit relationship also contributes 44 annual residuals from 1978 through 2022, excluding 1979. Both engines retain these terms and the original `sigr = 1`. The experiment tests integration of this historical penalized likelihood. Estimating a new recruitment variance would change the model. [Year selection](https://github.com/jimianelli/rtmb_ebswp/blob/0427907f176b9aa251e6669746416b51d98b9347/R/Rpm.R#L363-L369) · [Recruitment penalties](https://github.com/jimianelli/rtmb_ebswp/blob/0427907f176b9aa251e6669746416b51d98b9347/R/model_funs.R#L366-L435)
+The name `log_rec_devs` comes from the original model. With `log_avgrec` fixed at zero, its entries are log recruitment levels. The model penalizes departures from their mean over all 61 years. The stock–recruit relationship also contributes 44 annual residuals from 1978 through 2022, excluding 1979. Both engines retain these terms and the original `sigr = 1`. This is a local approximation for the historical penalized likelihood. The [common-shift diagnostic](#centered-effects) also applies to these recruitment levels. Estimating a new recruitment variance would change the model. [Year selection](https://github.com/jimianelli/rtmb_ebswp/blob/0427907f176b9aa251e6669746416b51d98b9347/R/Rpm.R#L363-L369) · [Recruitment penalties](https://github.com/jimianelli/rtmb_ebswp/blob/0427907f176b9aa251e6669746416b51d98b9347/R/model_funs.R#L366-L435)
 
 The Rust bridge reads the same RTMB objective and its random-effect indices. The following lines show how the runner selects the Rust implementation. The runner also validates the imported model before optimization.
 
@@ -360,6 +430,8 @@ The 61 × 61 recruitment Hessian has all `r fmt(lap$sparse$lower_nnz,0)` possibl
 
 We separately recomputed the RTMB marginal Hessian and ran `RTMB::sdreport()`. The largest relative difference for the new Rust calculation was **`r sci(independent_error)`** across 2024 spawning biomass, 61 annual recruitment estimates, their standard errors, and all fixed and log recruitment standard errors. The paired fits also checked predicted catch and its standard error.
 
+{{< include _joint.qmd >}}
+
 ## Methods and data {#methods}
 
 **Original fixed effects.** Each run recorded three calculations in RTMB, one for the likelihood and one for each 2024 output. Rust import included checking values and gradients against RTMB at both the archived and perturbed vectors. The same R optimizer used each engine’s exact derivatives and shortened Newton steps when necessary. The final checks covered the full Hessian, all parameter standard errors and both derived quantities. ADMB supplied the historical reference values for the first bridge. The timings compare the two refits of the RTMB model.
@@ -371,5 +443,7 @@ The original paired runs used R `r test$versions$R`, RTMB `r test$versions$RTMB`
 Each round started from the archived recruitment values and the same displaced fixed parameters. We added `0.005 * sin(i)` to fixed parameter `i`, starting at one, and an additional 0.05 to `log_q_ats`. Each engine recorded a fresh RTMB model. Rust import included independent checks against RTMB at the archived vector and halfway to the displaced fixed parameters. The Rust build allowed 2.5 million temporary graph nodes for this model.
 
 Both engines used the same R optimizer. Each scaled its steps using its own initial joint curvature adjusted for the response of recruitment to the fixed parameters. The scale stayed fixed. The line search and convergence checks used the full Laplace objective and its analytic gradient, including the log determinant. The RTMB and Rust difference calculations used a step of 10⁻⁵. The direct Rust calculations differentiated the Laplace approximation at the fitted mode. The results file contains all paired timings, numerical checks, selected estimates and annual recruitment with standard errors in millions of fish. [Laplace results and recruitment series (JSON)](recruitment.json)
+
+**Recruitment and fishing mortality together.** We used the same software, starting rule and optimizer for the new runs. The 122-level experiment used four rounds with RTMB and two Rust worker settings. The centered sensitivity used a separate pair. The optional `extended_workspace` build allows up to 12 million temporary graph nodes and a 3 GiB budget for replicated derivative arrays. The default settings for other models are unchanged. The [results file](joint.json) gives the order, elapsed times and numerical differences for each comparison.
 
 :::

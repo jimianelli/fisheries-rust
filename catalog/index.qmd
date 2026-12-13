@@ -106,7 +106,7 @@ lightbox: true
       </div>
     </article>
 
-    <article class="project" data-category="assessments" data-keywords="EBS eastern Bering Sea walleye pollock pm.tpl Rpm.R 2024 fixed effects random effects recruitment deviations Laplace assessment bridge automatic differentiation benchmark">
+    <article class="project" data-category="assessments" data-keywords="EBS eastern Bering Sea walleye pollock pm.tpl Rpm.R 2024 fixed effects random effects recruitment fishing mortality F deviations Laplace assessment bridge automatic differentiation benchmark">
       <div class="project-about">
         <div class="project-title">
           <img class="project-mark bridge-mark" src="marks/r.svg" alt="" width="56" height="56">
@@ -117,13 +117,14 @@ lightbox: true
         <div class="project-links">
           <a href="./pollock-bridge/">Read the case study</a>
           <a href="./pollock-bridge/#timing">Fixed effects</a>
-          <a href="./pollock-bridge/#recruitment">Laplace fits</a>
+          <a href="./pollock-bridge/#recruitment">Recruitment</a>
           <a href="./pollock-bridge/#laplace-timing">Hessian timing</a>
+          <a href="./pollock-bridge/#joint-effects">Recruitment and fishing mortality</a>
         </div>
       </div>
       <div class="project-evidence">
         <h3>What’s been tested</h3>
-        <p>With 61 annual recruitment effects integrated, the full fit took 41.698 seconds in RTMB and 3.215 seconds with eight Rust workers on the Hessian. Both engines agreed on biomass, catch, recruitment and standard errors.</p>
+        <p>Integrating 61 years of recruitment and fishing mortality took a median 104.39 seconds in RTMB and 7.57 seconds in Rust with eight Hessian workers. Both engines agreed on estimates and standard errors.</p>
       </div>
     </article>
 
