@@ -1,0 +1,162 @@
+## Estimating both variance components {#estimated-variances}
+
+The [centered fit](#centered-effects) above assigned the same penalty to recruitment and fishing mortality every year. Estimating the strength of each penalty separately gave a log recruitment contrast variance of **`r fmt(ic$estimate[1],4)`**. That implies a variance of `r fmt(rec_component$annual_variance[1],4)` for each annual log deviation after centering. Both engines estimated **zero variance** for the deviations in log mean F.
+
+**Fishing mortality at individual ages still varies.** The fit estimates a common annual mean F of `r fmt(vout$estimate_RTMB[4],5)` per year, averaged equally across ages 1–15+. Fishery selectivity changes by age and year. For example, F at age 5 ranged from `r fmt(min(v$age5_rtmb$age5_F),3)` to `r fmt(max(v$age5_rtmb$age5_F),3)` per year over 1964–2024. The result for year-to-year variance depends on the selectivity and catch assumptions in this historical model.
+
+### Variance estimates and uncertainty
+
+```{r}
+#| label: tbl-variance-components
+#| tbl-cap: "Variance and standard deviation (SD) of centered log contrasts. Engine columns give estimates ± one standard error where available. The last column gives approximate 95% profile limits on the indicated scale."
+component_text <- function(i) {
+  a <- rec_component[i,]
+  c(paste0(fmt(a$variance,5)," ±\u00a0",fmt(a$variance_se,5)),
+    paste0(fmt(a$sd,5)," ±\u00a0",fmt(a$sd_se,5)),"0","0")
+}
+data.frame(quantity=c("Recruitment variance","Recruitment SD","F variance","F SD"),
+           RTMB=component_text(1),Rust=component_text(2),
+           limits=c(paste(fmt(ic$lower[1],4),fmt(ic$upper[1],4),sep=" – "),
+                    paste(fmt(sqrt(ic$lower[1]),4),fmt(sqrt(ic$upper[1]),4),sep=" – "),
+                    paste("Upper",fmt(ic$upper[2],7)),paste("Upper",fmt(sqrt(ic$upper[2]),5)))) |>
+  gt() |>
+  cols_label(quantity="Component",limits="95% limits") |>
+  cols_align("right",columns=-quantity) |>
+  tab_options(table.width=pct(100),data_row.padding=px(9),table.font.size=px(14))
+```
+
+**Why an upper limit for F?** A variance can only be zero or positive. At zero, a symmetric standard error from an inverse Hessian gives a poor description of uncertainty. We held the F variance at a sequence of positive values and re-estimated the recruitment variance and all other free parameters at each value. The one-sided 95% upper limit was **`r fmt(ic$upper[2],7)`**, equivalent to a log SD of `r fmt(sqrt(ic$upper[2]),5)`. The two-sided recruitment interval conditions on F variance equal to zero.
+
+```{r}
+#| label: fig-variance-profiles
+#| fig-cap: "Increase in the marginal negative log likelihood from the fitted minimum. Each dot is a refit. The dashed lines mark the two-sided recruitment cutoff and the one-sided fishing mortality cutoff. The lower panel focuses on the region near zero. The download includes the wider grid through 0.5."
+#| fig-alt: "Recruitment variance has an interior minimum near 0.375. The fishing mortality variance profile rises from zero and reaches its upper limit near 0.00058."
+#| fig-width: 7.8
+#| fig-height: 5.5
+#| fig-dpi: 160
+pnames <- c(log_var_rec="Recruitment variance",log_var_F="Fishing mortality variance")
+facet_name <- function(x) factor(unname(pnames[x]),levels=unname(pnames))
+pdat <- vp |>
+  filter((parameter=="log_var_rec" & variance<.62) |
+         (parameter=="log_var_F" & variance<=.001)) |>
+  mutate(panel=facet_name(parameter)) |>
+  arrange(panel,variance)
+marks <- ic |> mutate(panel=facet_name(parameter))
+ends <- bind_rows(mutate(marks,x=upper),mutate(slice_head(marks,n=1),x=lower))
+ggplot(pdat,aes(variance,delta_nll)) +
+  geom_hline(data=marks,aes(yintercept=cutoff),linetype=2,colour="#944019",linewidth=.7) +
+  geom_line(colour="#095c6b",linewidth=.9) +
+  geom_point(size=2,colour="#095c6b") +
+  geom_segment(data=ends,aes(x=x,xend=x,y=0,yend=cutoff),inherit.aes=FALSE,
+               linetype=3,colour="#944019") +
+  geom_point(data=ends,aes(x=x,y=cutoff),inherit.aes=FALSE,shape=21,
+             size=3.3,fill="white",colour="#944019",stroke=1.2) +
+  facet_wrap(~panel,ncol=1,scales="free") +
+  scale_x_continuous(labels=scales::label_number(),expand=expansion(mult=.05)) +
+  labs(x="Variance of the log contrasts",y="Increase in negative log likelihood") +
+  ggthemes::theme_few(base_size=12) +
+  theme(panel.border=element_blank(),strip.background=element_blank(),
+        panel.grid.major.y=element_line(colour="#e0eaee"),
+        strip.text=element_text(hjust=0,face="bold"),text=element_text(colour="#14283a"))
+```
+
+The profile rose by `r fmt(vp$delta_nll[vp$parameter=="log_var_F" & vp$variance==0.001],3)` units at an F variance of 0.001. We also started a second set of refits at 0.5 and worked down to 0.04. All tested positive values gave higher objectives. Rust computed the profiles and RTMB checked the objective and gradient at all three limits. The cutoffs are `r fmt(ic$cutoff[1],3)` and `r fmt(ic$cutoff[2],3)` units above the minimum respectively. These are approximate likelihood limits for the penalized model.
+
+### What changed in 2024? {#variance-estimates}
+
+Compared with the centered fit that fixed both variances at 0.5, the 2024 estimate of mean F rose **`r fmt(vchange["fishing"],1)`%** and female spawning biomass fell **`r fmt(-vchange["SSB"],1)`%**. Estimated age-1 recruitment fell `r fmt(-vchange["recruitment"],2)`% and predicted catch fell `r fmt(-vchange["pred_catch"],2)`%. Both variance components changed together.
+
+```{r}
+#| label: tbl-variance-estimates
+#| tbl-cap: "2024 estimates ± one standard error. The first numeric column is the previous centered RTMB fit. For the new fits, standard errors condition on the F variance estimate of zero. The mean level of F remains uncertain."
+data.frame(quantity=unname(metrics[vout$quantity]),
+           previous=est_se(both_est$estimate_centered_RTMB[1:4],both_est$se_centered_RTMB[1:4]),
+           RTMB=est_se(vout$estimate_RTMB,vout$se_RTMB),
+           Rust=est_se(vout$estimate_Rust,vout$se_Rust)) |>
+  gt() |>
+  tab_spanner(label="Estimated variances",columns=c(RTMB,Rust)) |>
+  cols_label(quantity="Quantity",previous="Fixed variances") |>
+  cols_align("right",columns=-quantity) |>
+  tab_options(table.width=pct(100),data_row.padding=px(9),table.font.size=px(14))
+```
+
+The standard error for mean F now describes one common level estimated from 61 years. The earlier fit allowed each year to depart from that mean. The new standard errors include uncertainty in the estimated recruitment variance and both log means. They condition on the selected boundary and exclude uncertainty about choosing that specification.
+
+```{r}
+#| label: fig-variance-annual
+#| fig-cap: "Annual estimates in the centered fits. The upper panel compares recruitment with fixed and estimated variances. Shading spans one standard error around the latter. Below, the estimated mean F is constant across years, while F at age 5 follows changing selectivity. The age-specific estimates come from the separate RTMB reporting calculation."
+#| fig-alt: "Annual recruitment varies in both fits. The mean F line stays at 0.235 per year while the age-5 fishing mortality line varies from year to year."
+#| fig-width: 7.8
+#| fig-height: 5.5
+#| fig-dpi: 160
+vr_annual <- va |>
+  filter(engine=="RTMB") |> arrange(year) |>
+  left_join(v$age5_rtmb,by="year") |>
+  mutate(age1=recruitment_millions/1000,age1_se=recruitment_se_millions/1000,
+         earlier=center_annual$recruitment_millions/1000)
+stopifnot(identical(vr_annual$year,center_annual$year),all(is.finite(vr_annual$age5_F)))
+panel_levels <- c("Age-1 fish (billions)","Fishing mortality (per year)")
+bands <- vr_annual |> mutate(panel=factor(panel_levels[1],levels=panel_levels))
+lines_annual <- vr_annual |>
+  select(year,earlier,age1,mean_F_per_year,age5_F) |>
+  tidyr::pivot_longer(-year,names_to="series",values_to="value") |>
+  mutate(panel=factor(if_else(series %in% c("age1","earlier"),panel_levels[1],panel_levels[2]),
+                      levels=panel_levels))
+line_labels <- c(earlier="Fixed variances",age1="Estimated variances",
+                 mean_F_per_year="Mean F",age5_F="F at age 5")
+ggplot(lines_annual,aes(year,value)) +
+  geom_ribbon(data=bands,aes(x=year,ymin=age1-age1_se,ymax=age1+age1_se),
+              inherit.aes=FALSE,fill="#d6e9eb") +
+  geom_line(aes(colour=series,linetype=series),linewidth=.82) +
+  scale_colour_manual(name=NULL,breaks=names(line_labels),labels=line_labels,
+      values=c(earlier="#9a421e",age1="#065e68",mean_F_per_year="#304668",age5_F="#996112")) +
+  scale_linetype_manual(name=NULL,breaks=names(line_labels),labels=line_labels,
+      values=c(earlier="dashed",age1="solid",mean_F_per_year="longdash",age5_F="solid")) +
+  facet_wrap(~panel,ncol=1,scales="free_y") +
+  scale_x_continuous(breaks=seq(1964,2024,10),expand=expansion(mult=.045)) +
+  labs(x="Year",y=NULL) +
+  ggthemes::theme_few(base_size=12) +
+  theme(legend.position="bottom",legend.text=element_text(size=9),
+        panel.border=element_blank(),strip.background=element_blank(),
+        panel.grid.major.y=element_line(colour="#e0eaee"),
+        strip.text=element_text(hjust=0,face="bold"),text=element_text(colour="#14283a"))
+```
+
+[Download annual recruitment and mean F with standard errors (CSV)](estimated-annual.csv) · [Download timings, profiles and diagnostics (JSON)](variances.json)
+
+### Matched fit times {#variance-timing}
+
+Across four matched rounds, the complete Rust fit was **`r fmt(v_speed,1)`× as fast as RTMB**. The timing includes the search with both variances free and the exact boundary refit. Rust used `r v$threads` workers for the final marginal Hessian. The one-time Rust build took `r fmt(v$build_s)` seconds. Compilation, the separate uncertainty check and profiling are outside these times.
+
+```{r}
+#| label: tbl-variance-time
+#| tbl-cap: "Median elapsed seconds over four fresh fits per engine, alternating which ran first. Each total is the median of the complete runs."
+stages <- c("search","setup","optimize","hessian","checks","outputs","total")
+data.frame(stage=c("Two-variance search, including setup","Record and prepare boundary model",
+                   "Refit remaining parameters","Marginal Hessian","Curvature checks",
+                   "Standard errors and outputs","Complete fit"),
+           RTMB=unlist(vmed[1,stages]),Rust=unlist(vmed[2,stages]),row.names=NULL) |>
+  gt() |> cols_label(stage="Stage") |>
+  fmt_number(columns=c(RTMB,Rust),decimals=3) |>
+  tab_style(style=cell_text(weight="bold"),locations=cells_body(rows=c(4,7))) |>
+  tab_options(table.width=pct(100),table.font.size=px(15),data_row.padding=px(9))
+```
+
+RTMB took `r paste(fmt(range(vt$total[vt$engine=="RTMB"])),collapse="–")` seconds across runs and Rust took `r paste(fmt(range(vt$total[vt$engine=="Rust"])),collapse="–")` seconds. The final Hessian took `r fmt(vmed$hessian[1])` seconds with RTMB gradient differences and `r fmt(vmed$hessian[2])` seconds with direct Rust differentiation. The initial search accounted for `r fmt(100*vmed$search[2]/vmed$total[2],0)`% of the Rust time, using the ratio of medians.
+
+### How the variance fit works
+
+Each series has 61 annual log deviations constrained to sum to zero, represented by 60 independent coordinates called contrasts. We estimated a separate variance for each set. For a contrast vector `z` with variance `v`, the following expression replaces its original sum of squares.
+
+```r
+v <- exp(log_variance)
+penalty <- 0.5 * (sum(z^2) / v + length(z) * log(2 * pi * v))
+```
+
+The normalization term changes with the variance. With both variances set to 0.5, the original quadratic penalties return, plus a known constant of `r fmt(v$normalized_offset,6)`. The implementation reproduced the previous objective after this adjustment to within `r sci(v$norm_error)`. For a single annual deviation, the sum-to-zero constraint makes the Gaussian variance 60/61 of the contrast variance, or `r fmt(rec_component$annual_variance[1],5)` for log recruitment. The stock–recruit residual term still uses `sigr = 1`. It is separate from the estimated year-to-year dispersion.
+
+Both engines started from the same displaced parameters and used the same BFGS optimizer with a line search. They first integrated 120 contrasts and estimated 1,087 parameters, including the two log variances. After `r vt$search_iterations[1]` updates the F variance fell below 10⁻⁶. This triggered a test of zero. We removed the F contrasts and their density, retained mean log F, and refitted all 1,086 remaining parameters with 60 integrated recruitment contrasts. The objective fell further in `r vt$iterations[1]` updates. The final marginal negative log likelihood was **`r fmt(vt$nll[1],9)`** for both engines.
+
+**Numerical checks.** Across the eight fits, the largest absolute gradients were `r sci(max(vt$gradient))` for the remaining fixed parameters and `r sci(max(vt$inner_score))` for the random effects. All conditional and marginal Hessians for the boundary refits were positive definite. The smallest marginal eigenvalue was `r fmt(min(vt$min_eigen),6)`. The largest absolute difference in fixed estimates was `r sci(max(ve$fixed))` and the largest relative difference in their standard errors was `r sci(max(ve$fixed_se_relative))`.
+
+A small perturbation in one selectivity parameter changed the conditional recruitment estimates by less than the default inner solver tolerance. For RTMB’s final Hessian, we tightened that tolerance from 10⁻⁸ to 10⁻¹¹ and retained the 10⁻⁵ finite-difference step. The largest scaled entry difference from Rust was `r sci(max(ve$hessian_scaled))`. We also recorded the penalties independently from annual levels and checked uncertainty with `RTMB::sdreport()` using RTMB’s fitted Hessian. The largest relative discrepancy across the checked estimates and standard errors was `r sci(max(as.matrix(v$sdreport[,-1])))`.

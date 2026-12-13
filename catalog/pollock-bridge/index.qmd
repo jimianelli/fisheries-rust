@@ -167,6 +167,48 @@ est_se <- function(est,se) {
 }
 j_sd <- max(as.matrix(filter(joint$sdreport_relative,engine=="Rust")[,-1]))
 
+v <- jsonlite::read_json("variances.json",simplifyVector=TRUE)
+va <- read.csv("estimated-annual.csv")
+vt <- v$timings
+vc <- v$components
+vp <- v$profile_points
+vi <- v$intervals
+ve <- v$comparisons
+ic <- vi[match(c("log_var_rec","log_var_F"),vi$parameter),]
+stopifnot(v$fixed==1086,v$random==60,v$search_fixed==1087,v$search_random==120,
+          v$sigr==1,v$norm_error<1e-7,v$grad_error<1e-6,
+          v$inner_tol==1e-11,abs(v$normalized_offset-60*log(pi))<1e-9,
+          abs(center$timings$nll[1]+v$normalized_offset-v$old_normalized_nll)<1e-7,
+          nrow(vt)==8L,all(table(vt$pair,vt$engine)==1L),all(table(vt$engine,vt$position)==2L),
+          all(vt$threads==ifelse(vt$engine=="Rust",8,1)),all(vt$var_F==0),all(vt$search>0),
+          length(unique(vt$search_iterations))==1L,length(unique(vt$iterations))==1L,
+          min(vt$min_chol,vt$min_eigen)>0,max(vt$gradient,vt$inner_score)<1e-4,
+          max(abs(vt$nll-(v$joint_nll+.5*(v$logdet-v$random*log(2*pi)))))<1e-7,
+          max(ve$nll,ve$fixed,ve$mode)<1e-6,max(ve$hessian_scaled)<1e-5,
+          max(as.matrix(ve[grepl("relative",names(ve))]))<1e-6,
+          max(as.matrix(v$sdreport[,-1]),as.matrix(v$sdreport_estimates[,-1]))<1e-6,
+          all(vc$variance[vc$term=="log_var_F"]==0),all(is.na(vc$variance_se[vc$term=="log_var_F"])),
+          all(vc$variance_se[vc$term=="log_var_rec"]>0),all(abs(vc$variance-vc$sd^2)<1e-10),
+          all(abs(vc$annual_variance-vc$variance*60/61)<1e-10),
+          all(table(va$engine,va$year)==1L),nrow(va)==122L,identical(v$age5_rtmb$year,1964:2024),
+          max(va$mean_F_per_year)-min(va$mean_F_per_year)<1e-8,
+          min(vp$delta_nll)>-1e-7,min(vp$min_chol)>0,max(vp$max_gradient,vp$inner_score)<1e-4,
+          ic$lower[1]>0,ic$estimate[2]==0,ic$lower[2]==0,ic$upper[2]>0,
+          nrow(v$endpoint_checks)==3L,max(v$endpoint_checks$nll_error)<1e-6,
+          max(abs(v$endpoint_checks$delta_nll-v$endpoint_checks$cutoff))<1e-5)
+vmed <- vt |> group_by(engine) |>
+  summarise(across(c(search,setup,optimize,hessian,checks,outputs,total),median)) |>
+  arrange(match(engine,c("RTMB","Rust")))
+vout <- v$estimates |>
+  mutate(across(c(estimate,se),~if_else(quantity=="recruitment",.x/1000,.x))) |>
+  tidyr::pivot_wider(names_from=engine,values_from=c(estimate,se)) |>
+  arrange(match(quantity,names(metrics)))
+stopifnot(identical(vout$quantity,names(metrics)),
+          max(abs(vout$estimate_RTMB-vout$estimate_Rust))<1e-6,
+          max(abs(vout$se_RTMB/vout$se_Rust-1))<1e-6)
+vchange <- get_change(vout$estimate_RTMB,both_est$estimate_centered_RTMB)
+rec_component <- vc |> filter(term=="log_var_rec") |> arrange(match(engine,c("RTMB","Rust")))
+v_speed <- vmed$total[1]/vmed$total[2]
 ```
 
 ::: {.bridge-story}
@@ -177,12 +219,12 @@ j_sd <- max(as.matrix(filter(joint$sdreport_relative,engine=="Rust")[,-1]))
 
 # ADMB → RTMB → Rust {#pollock-bridge .unlisted .unnumbered}
 
-When we integrated 61 years of recruitment and fishing mortality together, the complete fit took **`r fmt(jt_total["RTMB"])` seconds in RTMB** and **`r fmt(jt_total["Rust"])` seconds in Rust** with eight workers on the Hessian. The engines agreed on estimates and standard errors. How we treated the two long-term means changed 2024 recruitment by **`r fmt(abs(center_delta["recruitment"]),1)`%**.
+Both engines estimated **zero year-to-year variance in mean fishing mortality**. Mortality at individual ages still varied. The median full fit took **`r fmt(vmed$total[1])` seconds in RTMB** and **`r fmt(vmed$total[2])` seconds in Rust** with eight workers on the Hessian. [See the variance estimates and uncertainty](#estimated-variances).
 
 :::
 
 ::: {.bridge-links}
-[Model history](#history) [Estimates](#estimates) [Fit times](#timing) [Recruitment as a random effect](#recruitment) [Hessian timing](#laplace-timing) [Recruitment and F](#joint-effects) [Centered deviations](#centered-effects) [Methods and data](#methods)
+[Model history](#history) [Estimates](#estimates) [Fit times](#timing) [Recruitment as a random effect](#recruitment) [Hessian timing](#laplace-timing) [Recruitment and F](#joint-effects) [Centered deviations](#centered-effects) [Estimated variances](#estimated-variances) [Methods and data](#methods)
 :::
 
 ## From the ADMB template to a Rust fit {#history}
@@ -431,6 +473,8 @@ The 61 × 61 recruitment Hessian has all `r fmt(lap$sparse$lower_nnz,0)` possibl
 We separately recomputed the RTMB marginal Hessian and ran `RTMB::sdreport()`. The largest relative difference for the new Rust calculation was **`r sci(independent_error)`** across 2024 spawning biomass, 61 annual recruitment estimates, their standard errors, and all fixed and log recruitment standard errors. The paired fits also checked predicted catch and its standard error.
 
 {{< include _joint.qmd >}}
+
+{{< include _variances.qmd >}}
 
 ## Methods and data {#methods}
 

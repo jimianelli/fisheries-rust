@@ -28,7 +28,18 @@ Rscript --vanilla ../rtmb-engine-probe/fit-pm-centered.R ../rtmb-engine-probe/re
 Rscript --vanilla scripts/summarize_joint.R ../rtmb-engine-probe/results/pm-both.rds ../rtmb-engine-probe/results/pm-both-check.rds ../rtmb-engine-probe/results/pm-laplace.rds ../rtmb-engine-probe/results/pm-centered.rds
 ```
 
-The joint write-up is in `catalog/pollock-bridge/_joint.qmd`. It reads `joint.json` and `annual-recruitment-f.csv` through the setup in the parent QMD. Refresh the two median times on the pollock tile in `catalog/index.qmd` when updating the benchmark. Render and stage the site files together.
+The joint write-up is in `catalog/pollock-bridge/_joint.qmd`. It reads `joint.json` and `annual-recruitment-f.csv` through the setup in the parent QMD.
+
+The centered variance analysis in `_variances.qmd` reads `variances.json` and `estimated-annual.csv`. Run the four matched rounds, then verify both reporting tapes and profile the variance components. Only the first step contributes to the timing table. The export checks that the verification and profile files match the saved fits by SHA-256. The profile code expects the fitted F variance at the zero boundary in this example.
+
+```sh
+Rscript --vanilla ../rtmb-engine-probe/fit-pm-variances.R ../rtmb-engine-probe/results/pm-variances.rds 4 8
+Rscript --vanilla ../rtmb-engine-probe/check-pm-variances.R ../rtmb-engine-probe/results/pm-variances.rds ../rtmb-engine-probe/results/pm-variance-check.rds
+Rscript --vanilla ../rtmb-engine-probe/profile-pm-variances.R ../rtmb-engine-probe/results/pm-variances.rds ../rtmb-engine-probe/results/pm-profiles.rds
+Rscript --vanilla scripts/summarize_variances.R ../rtmb-engine-probe/results/pm-variances.rds ../rtmb-engine-probe/results/pm-variance-check.rds ../rtmb-engine-probe/results/pm-profiles.rds ../rtmb-engine-probe/results/pm-centered.rds
+```
+
+Render and stage the site files together.
 
 ```sh
 quarto render catalog
@@ -37,6 +48,7 @@ cp catalog/_site/pollock-bridge/index.html pollock-bridge/index.html
 cp catalog/pollock-bridge/benchmark.json pollock-bridge/benchmark.json
 cp catalog/pollock-bridge/recruitment.json pollock-bridge/recruitment.json
 cp catalog/pollock-bridge/joint.json catalog/pollock-bridge/annual-recruitment-f.csv pollock-bridge/
+cp catalog/pollock-bridge/variances.json catalog/pollock-bridge/estimated-annual.csv pollock-bridge/
 open index.html
 ```
 

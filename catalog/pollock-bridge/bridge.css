@@ -27,6 +27,7 @@ main > nav[aria-label="Project navigation"] {
   margin: .35rem 0 1rem;
 }
 .bridge-intro strong { color: white; }
+.bridge-story .bridge-intro a { color: #ffd3a4; }
 .bridge-kicker {
   color: #ffd3a4;
   font-size: .8rem;
@@ -49,13 +50,15 @@ main > nav[aria-label="Project navigation"] {
 .bridge-story .quarto-float-tbl { overflow-x: auto; }
 /* Let a standard error wrap below its estimate on a narrow display. */
 @media (max-width: 740px) {
-  .bridge-story :is(#tbl-joint-estimates, #tbl-centered, #tbl-joint-time) .gt_table {
+  .bridge-story :is(#tbl-joint-estimates, #tbl-centered, #tbl-joint-time, [id^="tbl-variance-"]) .gt_table {
     font-size: 13px !important;
   }
-  .bridge-story :is(#tbl-joint-estimates, #tbl-centered, #tbl-joint-time) :is(th, td) {
+  .bridge-story :is(#tbl-joint-estimates, #tbl-centered, #tbl-joint-time, [id^="tbl-variance-"]) :is(th, td) {
     white-space: normal !important;
     padding-inline: 3px !important;
   }
+  .bridge-story [id^="tbl-variance-"] col { width: auto !important; }
+  .bridge-story #tbl-variance-components td:first-child { overflow-wrap: anywhere; }
 }
 .bridge-story figure img { border-radius: .45rem; }
 .bridge-story a:focus-visible { outline: 3px solid #a73d00; outline-offset: 3px; }

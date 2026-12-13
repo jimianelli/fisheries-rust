@@ -9,6 +9,8 @@ project:
     - pollock-bridge/recruitment.json
     - pollock-bridge/joint.json
     - pollock-bridge/annual-recruitment-f.csv
+    - pollock-bridge/variances.json
+    - pollock-bridge/estimated-annual.csv
 lightbox: true
 website:
   title: "Fisheries Rust"
