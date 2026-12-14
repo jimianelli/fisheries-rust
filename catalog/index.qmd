@@ -10,7 +10,7 @@ lightbox: true
   <header class="catalog-intro">
     <p class="eyebrow">Open science · Project catalog</p>
     <h1 id="catalog-heading">Rust for fisheries models</h1>
-    <p class="lede">Estimate survey indices, explore stock assessments, or follow a pollock model from ADMB through RTMB to Rust.</p>
+    <p class="lede">Estimate survey indices, explore stock assessments, or compare Rust and RTMB using Alaska pollock and sablefish models.</p>
     <div class="ecosystem" aria-label="Languages">
       <span class="language"><img src="marks/rust.svg" alt="" width="22" height="22"> Rust engines</span>
       <span class="language"><img src="marks/r.svg" alt="" width="25" height="22"> R interfaces</span>
@@ -24,7 +24,7 @@ lightbox: true
 
   <div id="catalog-controls" class="controls" hidden>
     <label for="catalog-search">Find a project
-      <input id="catalog-search" type="search" placeholder="Try pollock, SS3, or AR(1)" aria-controls="catalog-list">
+      <input id="catalog-search" type="search" placeholder="Try sablefish, SS3, or AR(1)" aria-controls="catalog-list">
     </label>
     <label for="catalog-topic">Category
       <select id="catalog-topic" aria-controls="catalog-list">
@@ -145,6 +145,27 @@ lightbox: true
       <div class="project-evidence">
         <h3>What’s been tested</h3>
         <p>Rust and ADMB NUTS sample all 1,593 one-stock parameters using the compiled JJM objective and its ADMB gradients. The report compares chain diagnostics, spawning biomass, and recruitment.</p>
+      </div>
+    </article>
+
+    <article class="project" data-category="assessments" data-keywords="spatial stock assessment tagging tag recapture Bering Sea Aleutian Islands Gulf of Alaska WGOA CGOA EGOA black cod Cheng age structure">
+      <div class="project-about">
+        <div class="project-title">
+          <img class="project-mark bridge-mark" src="marks/r.svg" alt="" width="56" height="56">
+          <div><p class="eyebrow">Alaska sablefish · 1960–2021</p><h2>SPoRC</h2></div>
+        </div>
+        <ul class="stack-tags" aria-label="SPoRC implementation"><li>RTMB model</li><li>Rust backend</li></ul>
+        <p>Explore how sablefish move among five regions and compare regional spawning biomass and recruitment in RTMB and Rust.</p>
+        <div class="project-links">
+          <a href="./sporc/">Sablefish case study</a>
+          <a href="./sporc/#movement">Movement by age</a>
+          <a href="./sporc/#timing">Timing</a>
+          <a href="./sporc/#reproduce">Reproduce the comparison</a>
+        </div>
+      </div>
+      <div class="project-evidence">
+        <h3>What’s been tested</h3>
+        <p>On 80 shared test points, Rust evaluated the objective and all 1,032 derivatives 6.9× faster than RTMB. Compare the full fits and see why the female trawl selectivity peak is hard to estimate.</p>
       </div>
     </article>
   </div>

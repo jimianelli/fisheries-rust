@@ -6,6 +6,8 @@ The private wiki brings together [sdmRust](https://github.com/jimianelli/fisheri
 
 ## Project catalog
 
+The [SPoRC sablefish example](https://jimianelli.github.io/fisheries-rust/sporc/) includes a [native Rust backend](examples/sporc/README.md). To refresh its estimates and timed comparison, run `bash run.sh full` inside `examples/sporc`. From the repository root, run `bash scripts/package_sporc.sh` to update the source archive and copy the verified tables. Render with `quarto render catalog`. Copy `catalog/_site/index.html` to `index.html` and the contents of `catalog/_site/sporc/` to `sporc/`. Keep the article in `catalog/sporc/index.qmd` and its chart functions in `catalog/sporc/figures.R`.
+
 [Open the catalog](https://jimianelli.github.io/fisheries-rust/). It links to public project documentation and worked examples. The wiki remains the place for detailed development notes.
 
 Edit the entries in `catalog/index.qmd` and the pollock bridge case study in `catalog/pollock-bridge/index.qmd`. The case study reads checked fixed-effect results from `benchmark.json` and the Laplace fits and annual age-1 estimates from `recruitment.json`. Rendering uses the R packages jsonlite, dplyr, tidyr, gt, ggplot2, ggthemes and knitr.

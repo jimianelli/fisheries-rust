@@ -1,0 +1,231 @@
+---
+title: "Alaska sablefish in SPoRC and Rust"
+description: "A five-region stock assessment using catches, surveys and tag recaptures. Compare RTMB and native Rust estimates, uncertainty and running times for 1960–2021."
+title-block-style: none
+lightbox: true
+format:
+  html:
+    include-before-body: ../return-tab.html
+    css: ../pollock-bridge/bridge.css
+    code-copy: true
+execute:
+  echo: false
+  message: false
+  warning: true
+---
+
+```{r}
+#| label: read-sporc-results
+#| include: false
+options(warn = 2)
+library(dplyr)
+library(ggplot2)
+library(gt)
+source("figures.R")
+annual <- read.csv("annual.csv")
+move <- read.csv("movement.csv")
+fits <- read.csv("fits.csv")
+checks <- read.csv("checkpoints.csv")
+timings <- read.csv("timings.csv")
+components <- read.csv("components.csv")
+fixed <- read.csv("parameters.csv")
+boundary <- read.csv("boundary.csv")
+metrics <- jsonlite::read_json("metrics.json", simplifyVector = TRUE)
+gaps <- metrics$differences
+stopifnot(identical(fits$engine, c("Rust", "RTMB")), nrow(annual) == 372,
+          all(table(annual$year,annual$region) == 1), nrow(move) == 75,
+          nrow(fixed) == 1032, all(fits$gradient < 1e-4), all(fits$min_eigen > 0),
+          all(fits$min_chol > 0), all(abs(fits$nll - 18359.637002) < 1e-5),
+          all(fits$optim_s > 0), all(fits$fit_s > fits$optim_s),
+          max(abs(annual$ssb - annual$rtmb_ssb)) < 1e-4,
+          max(abs(annual$rec - annual$rtmb_rec)) < 1e-4,
+          max(abs(annual$ssb_se/annual$rtmb_ssb_se - 1)) < 0.001,
+          max(abs(annual$rec_se/annual$rtmb_rec_se - 1)) < 0.001,
+          max(abs(move$probability - move$rtmb)) < 1e-5,
+          max(abs(components$rust-components$rtmb)) < 1e-4,
+          nrow(checks) == 3, max(checks$gradient_gap) < 1e-4, max(checks$nll_gap) < 1e-5,
+          all(table(timings$run,timings$engine) == 1L), sum(timings$calls) == 160L,
+          identical(fixed$group[1022], "ln_fish_fixed_sel_pars"),
+          max(abs(boundary$delta_nll)) < 1e-5)
+fmt <- function(x,d=2) formatC(x, format="f", digits=d, big.mark=",")
+sci <- function(x) sprintf("%.2g", x)
+ratio <- function(x) fmt(x[2]/x[1],1)
+coast <- filter(annual,region == "Total")
+last <- filter(coast,year == 2021)
+low <- slice_min(coast,ssb,n=1)
+high <- slice_max(coast,rec,n=1)
+peak <- fixed[1022,]
+start_time <- metrics$build_rtmb
+compact <- function(g) g |> tab_options(table.width=pct(100), table.font.size=px(15),
+                                         data_row.padding=px(6), column_labels.font.weight="bold")
+```
+
+<style>
+.bridge-story .cell-output-display { overflow-x: auto; }
+@media(max-width: 700px) {
+.bridge-story .gt_table {font-size: 13px!important;}
+.bridge-story .gt_table :is(td,th) { padding-inline: 3px!important; white-space: normal!important; }
+}
+</style>
+
+::: {.bridge-story}
+
+::: {.bridge-intro}
+
+[Alaska sablefish · 1960–2021]{.bridge-kicker}
+
+# Alaska sablefish across five regions {#sporc .unlisted .unnumbered}
+
+Rust fitted the [SPoRC case study](https://chengmatt.github.io/SPoRC/articles/g_spatial_sablefish_case_study.html) and calculated parameter uncertainty in **`r fmt(fits$fit_s[1],1)` seconds**. The same steps took **`r fmt(fits$fit_s[2],1)` seconds** in RTMB. Both fits put 2021 female spawning biomass at **`r fmt(last$ssb,1)` thousand tonnes**. One trawl selectivity parameter is poorly determined.
+
+:::
+
+::: {.bridge-links}
+
+[Biomass and recruits](#biomass) [Movement](#movement) [Timing](#timing) [Fit checks](#checks) [Run the example](#reproduce)
+
+:::
+
+## Biomass and recruits {#biomass}
+
+The model estimates that mature female biomass rose **`r fmt(100*(last$ssb/low$ssb-1),0)`%** from its low of `r fmt(low$ssb,1)` thousand tonnes in `r low$year` to `r fmt(last$ssb,1)` thousand tonnes in 2021. The largest estimated influx of age-2 fish occurred in `r high$year`, at `r fmt(high$rec,1)` million fish.
+
+```{r}
+#| label: fig-sablefish-trend
+#| fig-width: 8
+#| fig-height: 5.1
+#| fig-dpi: 160
+#| fig-alt: "Female spawning biomass declines to a low in 2017 and rises through 2021. Recruitment peaks in 2018."
+#| fig-cap: "Coastwide estimates from the Rust fit. Shading gives approximate 95% intervals on the log scale, transformed back to the plotted units. The calculation retains covariance among regions."
+plot_series(annual)
+```
+
+**Read 2021 recruitment as the fitted mean.** The example estimates separate recruitment deviations in each region through 2020. For 2021 it assigns each region its long-term mean. The last point therefore tells us little about the strength of that individual year class.
+
+```{r}
+#| label: tbl-sablefish-terminal
+#| tbl-cap: "The 2021 estimates with standard errors in parentheses. Both engines give the same values at this precision. kt denotes thousand metric tonnes."
+stopifnot(all(round(as.matrix(annual[annual$year==2021, c("ssb","ssb_se","rec","rec_se")]),2) ==
+              round(as.matrix(annual[annual$year==2021, c("rtmb_ssb","rtmb_ssb_se","rtmb_rec","rtmb_rec_se")]),2)))
+annual |>
+  filter(year == 2021) |>
+  transmute(Region = region,
+            `Female biomass (kt)` = sprintf("%.2f (%.2f)", ssb, ssb_se),
+            `Recruits (millions)` = sprintf("%.2f (%.2f)", rec, rec_se)) |>
+  gt() |> cols_align("right", columns=2:3) |>
+  tab_style(style=cell_text(weight="bold"), locations=cells_body(rows=Region=="Total")) |> compact()
+```
+
+The five regions are the Bering Sea (BS), Aleutian Islands (AI), and the western, central and eastern Gulf of Alaska (WGOA, CGOA and EGOA). The central Gulf contributed the largest share of spawning biomass in 2021.
+
+```{r}
+#| label: fig-sablefish-regions
+#| fig-width: 8.3
+#| fig-height: 4.6
+#| fig-dpi: 160
+#| fig-alt: "Regional spawning biomass and recruitment time series for five regions. The central Gulf has the most mature female biomass in 2021."
+#| fig-cap: "Each row uses a common scale across regions. The pronounced 2018 recruitment pulse was strongest in the Bering Sea, Aleutian Islands and central Gulf."
+plot_regions(annual)
+```
+
+## Where fish move {#movement}
+
+Read each row from the region fish occupy before annual movement to the region they enter. Dark diagonal cells show the share that stays. For fish ages 8–16, **52.7%** of fish in the western Gulf stay there, **23.2%** move to the central Gulf and **16.6%** move to the eastern Gulf. New recruits remain in their recruitment region in their first year.
+
+```{r}
+#| label: fig-sablefish-movement
+#| fig-width: 8.5
+#| fig-height: 4.1
+#| fig-dpi: 160
+#| fig-alt: "Three annual movement matrices, with origin on rows. Estimated retention ranges from 53 to 83 percent across regions and ages."
+#| fig-cap: "Annual movement probabilities shared across years and sexes. Rows sum to 100% before rounding. Ages 31 and older occupy the last age bin."
+plot_movement(move)
+```
+
+The model tracks **279,526 tag releases** in 178 regional cohorts. It fits a negative binomial distribution to recaptures pooled by age group across sexes. Estimated reporting rates rise from **`r fmt(100*metrics$tagging$estimate[1],1)`%** through 1994 to **`r fmt(100*metrics$tagging$estimate[2],1)`%** from 1995 onward. These rates describe tag reporting, a separate process from movement.
+
+[Movement estimates and Rust standard errors](movement.csv) · [Annual estimates and standard errors for both fits](annual.csv)
+
+## How fast is the Rust backend? {#timing}
+
+With both engines ready, the median objective and gradient calculation took **`r fmt(fits$warm_ms[1],2)` ms in Rust** and **`r fmt(fits$warm_ms[2],2)` ms in RTMB**. That gives a **`r ratio(fits$warm_ms)`×** speedup per evaluation. Across optimization, Newton refinement and parameter covariance, the observed speedup was **`r ratio(fits$fit_s)`×**.
+
+```{r}
+#| label: tbl-sablefish-speed
+#| tbl-cap: "Wall-clock seconds from the same 1,032 starting values. Each engine ran one timed fit. The total includes the final fit check."
+data.frame(
+  Stage=c("Optimization", "Newton steps and covariance", "Total fit"),
+  Rust=fmt(c(fits$optim_s[1],fits$uncertainty_s[1],fits$fit_s[1]),2),
+  RTMB=fmt(c(fits$optim_s[2],fits$uncertainty_s[2],fits$fit_s[2]),2),
+  Speedup=paste0(c(ratio(fits$optim_s),ratio(fits$uncertainty_s),ratio(fits$fit_s)),"×")
+) |> gt() |> cols_align("right",columns=2:4) |>
+  tab_style(style=cell_text(weight="bold"),locations=cells_body(rows=3)) |> compact()
+```
+
+**What the clock covers.** Both runs used R's `nlminb`, the same convergence settings and up to five Newton steps. The Hessians use central differences of each engine's gradients with a step of 0.00001 and `r metrics$workers` workers. Rust also calculates annual derivatives alongside its Hessian. The timing above excludes input preparation, Rust compilation, graph construction and RTMB's separate reporting pass.
+
+The original SPoRC objective took **`r fmt(start_time,1)` s** to record in RTMB. The separate RTMB reporting graph took **`r fmt(metrics$build_report,1)` s** to record, then **`r fmt(metrics$report,1)` s** to compute annual derivatives and uncertainty. Those are one-time measurements for this run. Each new Rust process reads a prepared file of arrays and parameter maps and calls an already compiled library.
+
+**Why the times differ.** The general RTMB graph for this example has 8,254,213 nodes. The Rust implementation evaluates the repeated population and tagging equations directly, reuses age-specific movement and selectivity, and propagates derivatives through tag cohorts and composition matrices in blocks. This compares two implementations of one model. Other SPoRC configurations would require further work.
+
+We timed 80 changing parameter vectors per engine in eight batches of ten, alternating which engine ran first. The reported per-call time is the median of the eight batch means. The fits used an Apple M4 Max with `r metrics$R`, RTMB `r metrics$RTMB`, TMB `r metrics$TMB` and `r sub(" \\(.*", "", metrics$compiler)`. Other computations shared the machine. Treat the timings as measurements on this system.
+
+[Batch timings](timings.csv) · [Fit timings and diagnostics](fits.csv) · [Versions and numerical checks](metrics.json)
+
+## Do the fits agree? {#checks}
+
+Both engines started at the values in [the original setup](https://github.com/chengmatt/SPoRC/blob/8f5abcf2ac39e576bebf21b8b06a0a285d681273/vignettes/g_spatial_sablefish_case_study.Rmd). At the start, a perturbed point and the Rust solution, the largest absolute difference across all 1,032 derivatives was **`r sci(max(checks$gradient_gap))`**. We then compared the independent fits.
+
+```{r}
+#| label: tbl-sablefish-fit
+#| tbl-cap: "Final penalized negative log likelihood (NLL), largest absolute gradient and smallest Hessian eigenvalue after Newton refinement."
+fits |>
+  transmute(Engine=engine, NLL=fmt(nll,6), `Max gradient`=sci(gradient),
+            `Min eigenvalue`=sci(min_eigen)) |>
+  gt() |> cols_align("right", columns=2:4) |> compact()
+```
+
+The largest absolute difference in any regional or coastwide annual estimate was **`r sci(gaps$ssb)` kt** for spawning biomass and **`r sci(gaps$rec)` million fish** for recruitment. The largest relative difference across the 744 corresponding standard errors was **`r sci(100*gaps$max_se_relative)`%**. RTMB differentiated its own log-scale reports. Rust recomputed the annual quantities at each Hessian perturbation. Both calculations used their own parameter covariance matrices.
+
+### One weakly estimated trawl parameter
+
+Both initial optimizations reported **singular convergence**. The largest absolute gradients were 0.173 in Rust and 0.096 in RTMB. After five Newton steps both fits passed the gradient threshold of 0.0001 and the Cholesky check for a positive-definite Hessian. The very small minimum eigenvalues still matter.
+
+The female trawl curve reaches its fitted peak below the first modeled age. The log peak was **`r fmt(peak$rust)`** in Rust and **`r fmt(peak$rtmb)`** in RTMB. Its formal standard errors were `r fmt(peak$rust_se,0)` and `r fmt(peak$rtmb_se,0)`, respectively. The estimates lie on an almost flat part of the likelihood, so these standard errors give little useful information. The fitted selectivity itself declines from about 0.96 at age 2 to 0.31 at age 31+.
+
+Shifting that log peak by up to four units in either direction while holding all other parameters fixed changed the objective by at most **`r sci(max(abs(boundary$delta_nll)))`**. This is a conditional sensitivity check. Across the other 1,031 parameters, the largest estimate difference was `r sci(gaps$fixed_nonpeak)` and the largest relative SE difference was `r sci(100*gaps$se_nonpeak)`%.
+
+[All parameters, gradients and SEs](parameters.csv) · [Likelihood components](components.csv) · [Common points](checkpoints.csv) · [Trawl sensitivity](boundary.csv)
+
+## What the port preserves {#model}
+
+[Matthew Cheng and contributors' SPoRC example](https://chengmatt.github.io/SPoRC/articles/g_spatial_sablefish_case_study.html) follows two sexes, 30 ages and five regions. It combines 605 regional catches, 202 survey indices, 111 fishery age compositions, 85 fishery length compositions, 129 survey age compositions and tag returns. The fixed-gear and trawl fisheries have separate selectivity curves. The two surveys are the cooperative Japanese and domestic longline surveys.
+
+We ran the vignette's setup code to obtain the actual arrays, shared parameters and fixed values. The Rust backend solves the initial plus group, moves fish among regions, applies fishing and natural mortality, and predicts catches, survey observations and recaptures. It uses reverse-mode differentiation for the population equations and analytic derivatives for the composition and tag calculations.
+
+Three implementation details affect the comparison.
+
+- **Penalties.** The vignette sets `random = NULL`. Both fits estimate recruitment and fishing mortality deviations directly with normal penalties. A Laplace fit would change the statistical model.
+- **Movement prior.** The setup omits the year used to index movement for the Dirichlet prior. The [upstream calculation](https://github.com/chengmatt/SPoRC/blob/8f5abcf2ac39e576bebf21b8b06a0a285d681273/R/SPoRC_rtmb.R#L1077-L1081) contributes only a constant of −259.664. Consequently this term exerts zero pull on the probabilities.
+- **Terminal tags.** For the four release cohorts in 2021, [the R loop](https://github.com/chengmatt/SPoRC/blob/8f5abcf2ac39e576bebf21b8b06a0a285d681273/R/SPoRC_rtmb.R#L787-L815) runs from 2 down to 1. Both implementations include the release year and an empty second slot. Changing that rule would require a separate sensitivity run.
+
+The linked vignette skips fitting when it builds the web page. All primary results here come from new fits. We also checked the native calculations against [the archived development fit](https://github.com/chengmatt/SPoRC/tree/8f5abcf2ac39e576bebf21b8b06a0a285d681273/dev/dev_output/5_Region_Model_Sablefish). The purpose is to validate a computational port. These results describe the historical example and carry no management recommendation.
+
+## Run the comparison {#reproduce}
+
+[Download the Rust source, R scripts and instructions](sporc-rust.tar.gz) (GPL-3). On macOS or Linux, install a recent R, Git and a stable Rust toolchain. From the directory containing the downloaded archive, run the following commands.
+
+```bash
+mkdir -p sporc-rust
+tar -xzf sporc-rust.tar.gz -C sporc-rust
+cd sporc-rust
+bash run.sh rust
+```
+
+To run both engines and regenerate all comparison tables, use `bash run.sh full` in the same folder. The script fetches [SPoRC 1.1.1 at the pinned revision](https://github.com/chengmatt/SPoRC/tree/8f5abcf2ac39e576bebf21b8b06a0a285d681273), checks the vignette and dataset, installs the package locally and compiles the native library. The setup confirms three defaults for fixed scales. Only the regional log fishing mortality deviation SD of 1 enters this fit among those defaults.
+
+The Rust fit is saved in `results/fit.rds`. The full comparison writes CSV and JSON summaries under `results/public/`. Set `SPORC_THREADS=4` to limit the Hessian calculation to four workers.
+
+[Return to Fisheries Rust](https://jimianelli.github.io/fisheries-rust/)
+
+:::

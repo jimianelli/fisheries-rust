@@ -4,7 +4,11 @@ project:
   render:
     - index.qmd
     - pollock-bridge/index.qmd
+    - sporc/index.qmd
   resources:
+    - sporc/*.csv
+    - sporc/metrics.json
+    - sporc/sporc-rust.tar.gz
     - pollock-bridge/benchmark.json
     - pollock-bridge/recruitment.json
     - pollock-bridge/joint.json
