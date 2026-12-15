@@ -6,14 +6,13 @@ source("reference.R")
 source("backend.R")
 source("simulation_fit.R")
 source("fit.R")
-source("start_vectors.R")
-positive <- "--positive" %in% commandArgs(trailingOnly = TRUE)
-prefix <- if (positive) "positive" else "multistart"
-decisions <- read.csv(paste0("results/", prefix, "-fits.csv"))
+source("multistart_config.R")
+decisions <- read.csv(result("fits"))
 worst <- function(d) head(order(abs(d$g - truth[["g"]]), decreasing = TRUE, na.last = NA), 4)
 extremes <- worst(decisions)
 if (positive) {
-  extremes <- union(worst(read.csv("results/multistart-fits.csv")), extremes)
+  previous <- if (bounded) "results/positive-fits.csv" else "results/multistart-fits.csv"
+  extremes <- union(worst(read.csv(previous)), extremes)
   extremes <- extremes[decisions$passed[extremes]]
 }
 reference <- readRDS("build/sim-fits.rds")
@@ -35,9 +34,10 @@ for (i in extremes) {
     # Recover the selected inner mode. Starting from zero at the final fixed
     # effects can lead to a different local mode than the original fit.
     replay <- fit_sample(observed$N, rc, starts[fit$start, ], retain_modes = TRUE,
-                         min_z = mortality_floor)
+                         min_z = mortality_floor, g_bounds = g_bounds)
     stopifnot(replay$row$passed, identical(replay$row$nll, fit$nll),
-              identical(unlist(replay$row[names(truth)]), p), p[["z"]] > mortality_floor)
+              identical(unlist(replay$row[names(truth)]), p), p[["z"]] > mortality_floor,
+              p[["g"]] > g_bounds[1], p[["g"]] < g_bounds[2])
     rust$reset(replay$modes)
     rtmb$env$last.par.best[rtmb$env$random] <- replay$modes
   }

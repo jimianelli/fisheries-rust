@@ -1,6 +1,6 @@
 ---
 title: "Ridge-corrected Laplace in RTMB and Rust"
-description: "How fish size, growth and survival relate. See the equations, an example of an incorrect age mixture and the effect of positive mortality on 1,000 paired simulations."
+description: "How fish size, growth and survival relate. See the equations, an example of an incorrect age mixture and the effects of limiting growth and mortality in 1,000 paired simulations."
 title-block-style: none
 lightbox: true
 format:
@@ -62,6 +62,7 @@ source("warm.R")
 source("sequence.R")
 source("multistart.R")
 source("positive.R")
+source("bounded.R")
 med <- function(d, field) {
   v <- tapply(d[[field]], d$engine, median)
   unname(v[c("RTMB", "Rust")])
@@ -103,7 +104,7 @@ time_table <- function(tab, label) {
 }
 @media(max-width: 440px) {
   .bridge-story math[display="block"] { font-size: .9rem; }
-  .bridge-story :is(#tbl-positive-cases,#tbl-positive-growth) .gt_table {font-size: 11px!important;}
+  .bridge-story :is(#tbl-bounded-growth,#tbl-bounded-influence,#tbl-positive-cases,#tbl-positive-growth) .gt_table {font-size: 11px!important;}
   .bridge-story #tbl-multi-design .gt_table {font-size: 11px!important;}
   .bridge-story #tbl-multi-design .gt_table :is(td,th) {padding-inline: 2px!important;}
 }
@@ -122,19 +123,21 @@ time_table <- function(tab, label) {
 
 # Ridge-corrected Laplace {#ridge .unlisted .unnumbered}
 
-**How well can fish sizes tell us about growth and survival?** Ridge correction helped recover estimates when the ordinary calculation stalled. In 1,000 simulations, requiring positive mortality cut the root mean square error in growth from ten starts by **`r pcent(1 - pos_final$rmse/ms_final$rmse)`**. Even so, one fit attributed a peak in the size counts to age 3 instead of age 2.
+**How well can fish sizes tell us about growth and survival?** In 1,000 simulations with positive mortality, restricting growth to 10–20 reduced root mean square error (RMSE) by **`r pcent(1 - bd_final$rmse/pos_final$rmse)`**. Almost all the improvement came from [one dataset](#sizes) where the model confused age 2 with age 3.
 
-**`r pos_final$n` fits passed.** Their 95% intervals captured true growth **`r pcent(pos_final$coverage)`** of the time. [See how the age mix changed](#sizes).
+**`r bd_final$n` fits passed** with both limits. Their 95% intervals included the true growth of 15 in **`r pcent(bd_final$coverage)`** of cases. [Compare the ten-start strategies](#bounded).
 
 :::
 
 ::: {.bridge-links}
 
-[The problem](#example) [Conclusion](#conclusion) [Equations](#equations) [Positive mortality](#positive) [Ten starting values](#multistart) [Retry before fallback](#retry) [Ordinary first](#fallback) [1,000 simulations](#simulations) [Corrected starting values](#warm-start) [Timing](#timing) [Growth profiles](#profiles) [Fit checks](#checks) [Why ridges form](#toy) [Run the comparison](#reproduce)
+[The problem](#example) [Conclusion](#conclusion) [Equations](#equations) [Growth 10–20 and positive mortality](#bounded) [Positive mortality](#positive) [Ten starting values](#multistart) [Retry before fallback](#retry) [Ordinary first](#fallback) [1,000 simulations](#simulations) [Corrected starting values](#warm-start) [Timing](#timing) [Growth profiles](#profiles) [Fit checks](#checks) [Why ridges form](#toy) [Run the comparison](#reproduce)
 
 :::
 
 {{< include _example.qmd >}}
+
+{{< include _bounded.qmd >}}
 
 {{< include _positive.qmd >}}
 
@@ -236,7 +239,7 @@ The [paired simulations](#simulations) show how the change in the approximation 
 [Download the R and Rust source](ridge-rust.tar.gz) and extract it into a new folder. Install stable Rust and R with RTMB, TMB, digest, jsonlite, dplyr, tidyr and purrr. From that folder, run either study independently.
 
 ```bash
-bash run_simulations.sh  # 1,000 datasets, ten starts with and without a mortality bound, retries and checks
+bash run_simulations.sh  # 1,000 datasets, ten starts with growth and mortality limits, retries and checks
 bash run.sh              # original timings, toy example and growth profiles
 ```
 

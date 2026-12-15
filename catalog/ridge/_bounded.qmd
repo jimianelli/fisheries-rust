@@ -1,0 +1,102 @@
+## Ten starts with positive mortality and growth from 10 to 20 {#bounded}
+
+**The growth bound prevented one large error.** Compared with [positive mortality alone](#positive), growth RMSE fell by **`r pcent(1 - bd_final$rmse/pos_final$rmse)`**. The average overestimate grew slightly. Convergence fell from `r pcent(pos_final$convergence)` to `r pcent(bd_final$convergence)`, and coverage stayed close to 91%.
+
+For each of the same 1,000 datasets we ran all ten ordinary fits and kept the passing fit with the **lowest final negative log likelihood**. Only when all ten failed could the ridge-corrected fit supply estimates and standard errors. Both methods used $Z>0$ and $10\le g\le20$. We obtained **`r bd_last$ordinary` ordinary fits, `r bd_last$corrected` ridge fits and `r bd_last$failed` failures**.
+
+### How much did the starting value matter?
+
+[Start 1](bounded-starts.csv) originally used growth 21. We moved that value to 20 for both the first ordinary start and the ridge fallback. All 49 other entries in the ten starting vectors stayed the same. To isolate the change in starting value, we also tried that adjustment while letting growth vary freely during estimation.
+
+```{r}
+#| label: tbl-bounded-growth
+#| tbl-cap: "Growth per age, true value 15. All rows require positive mortality and allow ridge fallback. Pass rates use 1,000 datasets. Bias, RMSE and 95% coverage use passing fits."
+bd_growth |>
+  transmute(method = recode(method, "Z only" = "Original starts", "Start at 20" = "Start 1 at 20",
+                            "Both" = "Growth 10–20"),
+            pass = pcent(convergence), bias = sprintf("%+.4f", bias), rmse = fmt(rmse, 4),
+            coverage = pcent(coverage)) |>
+  gt() |> cols_label(method = "Growth", pass = "Pass", bias = "Bias", rmse = "RMSE", coverage = "Coverage") |>
+  cols_align("right", columns = -method) |>
+  tab_style(style = list(cell_fill(color = "#e4f4ef"), cell_text(weight = "bold")),
+            locations = cells_body(rows = 3)) |> sim_style()
+```
+
+Moving start 1 to 20 alone left growth RMSE almost unchanged. The two runs starting at 20 each produced `r bd_final$n` fits. They shared `r length(bd_fixed)` successes. The growth bound gained `r sum(bd_log$passed & !bd_control$passed)` and lost `r sum(!bd_log$passed & bd_control$passed)`.
+
+**Total mortality** had a true value of 1. Compared with the original positive-mortality run, adding the growth bound changed mortality bias from `r sprintf("%+.4f", bd_mortality$bias[1])` to `r sprintf("%+.4f", bd_mortality$bias[2])`, RMSE from `r fmt(bd_mortality$rmse[1], 4)` to `r fmt(bd_mortality$rmse[2], 4)` and coverage from `r pcent(bd_mortality$coverage[1])` to `r pcent(bd_mortality$coverage[2])`.
+
+### Why dataset 427 matters
+
+With growth free, [dataset `r bd_case$id`](#sizes) gave a growth estimate of **`r fmt(pos_worst$g, 2)`**. With the new bounds, start `r bd_trial$start` stopped at **`r bd_trial$g`**. The optimizer returned code zero, but the maximum absolute gradient was `r fmt(bd_trial$gradient, 2)`, well above the 0.0001 threshold. All ten ordinary starts failed the checks. The rule therefore selected the ridge estimate of **`r fmt(bd_case$g, 2)`**.
+
+```{r}
+#| label: tbl-bounded-influence
+#| tbl-cap: "Growth RMSE with identical starts and positive mortality. Only the second row sets aside dataset 427 to measure its influence. All main results include it."
+bd_sensitivity |>
+  rename(limited_rmse = bounded) |>
+  mutate(cases = c("Shared fits", "Without 427"), .before = n) |>
+  gt() |> fmt_number(columns = c(free, limited_rmse), decimals = 5) |>
+  cols_label(cases = "Datasets", n = "Fits", free = "Free growth", limited_rmse = "Growth 10–20") |>
+  sim_style()
+```
+
+**Practical conclusion.** The two fits gave nearly identical growth RMSE on the other `r length(bd_others)` datasets. Use the growth limits when independent biological information supports them. The improvement here depends heavily on one case, and the intervals still missed the true growth rate more often than the intended 5%.
+
+### Accuracy for all five parameters
+
+::: {.panel-tabset}
+
+#### All passing fits
+
+**Z only** uses the original starting values and positive mortality. **Both** adds the growth limits and moves start 1 to 20. The latter recovered `r sum(!pos_log$passed & bd_log$passed)` datasets and lost `r sum(pos_log$passed & !bd_log$passed)` compared with the previous run.
+
+```{r}
+#| label: tbl-bounded-all
+#| tbl-cap: "Each strategy’s own successes, with ridge fallback."
+sim_table(bd_all, "Limits")
+```
+
+#### Shared fits
+
+On the `r length(bd_common)` shared successes of the original and bounded runs, growth RMSE changed from `r fmt(bd_growth_pair$rmse[1], 4)` to `r fmt(bd_growth_pair$rmse[2], 4)`. The paired change was `r fmt(bd_change$delta_rmse, 4)` with a Monte Carlo standard error of `r fmt(bd_change$delta_rmse_mcse, 4)`. Growth coverage changed by `r fmt(100*bd_change$delta_coverage, 2)` percentage points (paired standard error `r fmt(100*bd_change$delta_coverage_mcse, 2)` points).
+
+```{r}
+#| label: tbl-bounded-matched
+#| tbl-cap: "Positive mortality alone versus both limits on common successes."
+sim_table(bd_matched, "Limits")
+```
+
+#### Identical starts
+
+Both rows start the first attempt at 20 and require positive mortality. Only **Both** restricts growth during fitting. These `r length(bd_fixed)` shared successes differ in membership from the preceding comparison.
+
+```{r}
+#| label: tbl-bounded-same
+#| tbl-cap: "Effect of the growth limits when all ten starting vectors match."
+sim_table(bd_adjusted, "Limits")
+```
+
+#### Separate methods
+
+Before fallback, `r bd_last$ordinary` datasets returned at least one passing ordinary fit. The corrected fit from start 1 passed on `r unique(bd_separate$n[bd_separate$method == "Ridge"])` datasets. Only `r bd_last$corrected` of those corrected fits entered the combined results.
+
+```{r}
+#| label: tbl-bounded-separate
+#| tbl-cap: "Each method on its own passing datasets with both limits."
+sim_table(bd_separate, "Method")
+```
+
+:::
+
+::: {.callout-note collapse="true"}
+## Selection and numerical checks
+
+We matched every count matrix to its original SHA-256 digest. Rust evaluated the likelihoods and gradients. R’s `nlminb` used a mortality floor of $10^{-8}$ and growth limits of 10 and 20. Newton refinements and numerical derivatives stayed within those bounds. The analysis used the [same acceptance checks](#simulations) and the selected fit’s two-sided 95% Wald intervals on the fitted scales.
+
+Of `r nrow(bd_stops)` ordinary attempts that stopped at a limit, `r sum(bd_stops$g == 10)` reached growth 10 and `r sum(bd_stops$z == 1e-8)` reached the mortality floor. These counts overlap on `r sum(bd_stops$g == 10 & bd_stops$z == 1e-8)` attempts. All failed the gradient check. The log lists mortality first when both limits apply.
+
+The selected fits had a maximum absolute gradient of `r sprintf("%.3e", max(bd_ok$gradient))`, a maximum inner gradient of `r sci(max(bd_ok$inner_gradient))` and a minimum Hessian eigenvalue of `r fmt(min(bd_ok$min_eigen), 3)`. RTMB independently evaluated the bounded selections on `r nrow(bd_checks)` distinct datasets with the largest growth errors in either main run. Maximum differences were `r sci(max(bd_checks$nll_gap))` in negative log likelihood, `r sci(max(bd_checks$gradient_gap))` in a gradient component and `r sci(max(bd_checks$se_gap))` in a standard error.
+:::
+
+[11,000 attempts](bounded-attempts.csv) · [Selected fits](bounded-fits.csv) · [Starting vectors](bounded-starts.csv) · [Results by start count](bounded-path.csv) · [Parameter results](bounded-metrics.csv) · [Paired changes](bounded-paired.csv) · [RTMB checks](bounded-checks.csv) · [Adjusted start attempts](bounded-control-attempts.csv) · [Adjusted start decisions](bounded-control-fits.csv) · [Reproduce](#reproduce)

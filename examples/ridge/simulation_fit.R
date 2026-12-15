@@ -11,15 +11,15 @@ simulate_fish <- function(seed) {
 
 # Hold the mode used to initialize the ten perturbations fixed. Recompute
 # the mode at each parameter vector, including on both sides of a ridge.
-diagnose <- function(obj, p, init, min_z = -Inf) {
+diagnose <- function(obj, p, init, lower, upper) {
   z <- obj$evaluate(p, TRUE, init)
   g <- z$out[2:6]
   # A bound stop lacks an interior two-sided interval. Keep its score for audit.
-  if (p[["z"]] <= min_z)
+  if (any(p <= lower | p >= upper))
     return(list(p = p, nll = z$out[1], mg = max(abs(g)), inner = z$out[7],
                 min_eigen = NA_real_, asym = NA_real_, se = rep(NA_real_, 5), valid = FALSE))
   H <- vapply(seq_along(p), function(j) {
-    h <- if (j == 2L) min(1e-6, (p[j] - min_z) / 2) else 1e-6
+    h <- min(1e-6, (p[j] - lower[j]) / 2, (upper[j] - p[j]) / 2)
     step <- (seq_along(p) == j) * h
     plus <- obj$evaluate(p + step, TRUE, z$modes)$out[2:6]
     minus <- obj$evaluate(p - step, TRUE, z$modes)$out[2:6]
@@ -38,8 +38,11 @@ diagnose <- function(obj, p, init, min_z = -Inf) {
 }
 
 fit_sample <- function(y, corrected, start, initial_modes = NULL, retain_modes = FALSE,
-                       min_z = -Inf) {
-  stopifnot(start[["z"]] > min_z)
+                       min_z = -Inf, g_bounds = c(-Inf, Inf)) {
+  lower <- c(g_bounds[1], min_z, rep(-Inf, 3))
+  upper <- c(g_bounds[2], rep(Inf, 4))
+  stopifnot(identical(names(start), names(truth)), length(g_bounds) == 2L,
+            all(lower < upper), all(start >= lower & start <= upper), start[["z"]] > min_z)
   obj <- rust_model(corrected, y)
   if (!is.null(initial_modes)) {
     stopifnot(length(initial_modes) == 400L, all(is.finite(initial_modes)))
@@ -50,17 +53,15 @@ fit_sample <- function(y, corrected, start, initial_modes = NULL, retain_modes =
   raw <- last <- opt <- NULL
   steps <- 0L
   withCallingHandlers(tryCatch({
-    lower <- rep(-Inf, length(start))
-    lower[2] <- min_z
-    opt <- nlminb(start, obj$fn, obj$gr, lower = lower)
-    raw <- last <- diagnose(obj, opt$par, obj$mode(), min_z)
+    opt <- nlminb(start, obj$fn, obj$gr, lower = lower, upper = upper)
+    raw <- last <- diagnose(obj, opt$par, obj$mode(), lower, upper)
     # Apply the same guarded refinement to both methods. Never turn an
     # optimizer failure into a success by accepting a post hoc update.
     if (opt$convergence == 0L && abs(opt$objective - raw$nll) < 1e-6) {
       while (isTRUE(last$valid) && last$mg >= 1e-4 && steps < 3L) {
         p <- last$p - drop(solve(last$H, last$g))
-        if (p[["z"]] <= min_z) break
-        candidate <- diagnose(obj, p, last$modes, min_z)
+        if (any(p <= lower | p >= upper)) break
+        candidate <- diagnose(obj, p, last$modes, lower, upper)
         if (!candidate$valid || candidate$nll > last$nll + 1e-7 ||
             candidate$mg >= last$mg) break
         last <- candidate
@@ -74,6 +75,8 @@ fit_sample <- function(y, corrected, start, initial_modes = NULL, retain_modes =
   })
   reason <- if (length(errors)) "Numerical error" else if (last$p[["z"]] <= min_z) {
     "Mortality boundary"
+  } else if (last$p[["g"]] <= lower[1] || last$p[["g"]] >= upper[1]) {
+    "Growth boundary"
   } else if (opt$convergence != 0) {
     "Optimizer code"
   } else if (!all(is.finite(c(last$nll, last$mg, last$inner))) ||

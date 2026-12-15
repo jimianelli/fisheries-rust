@@ -10,11 +10,13 @@ In [the original RTMB example](https://github.com/kaskr/RTMB/blob/b6a50132ab12d9
 
 **Positive mortality helped with the largest errors.** With ten starts and ridge fallback, the bound removed three implausible solutions. One remained. The model said fish grew only `r fmt(pos_worst$g, 2)` units per year and about `r pcent(exp(-pos_worst$z))` survived to the next age. That fit passed every numerical check.
 
-**Practical conclusion.** Use the convergence checks to decide whether the calculation finished reliably. Then compare the fitted counts with the observations and check whether the implied ages and survival make biological sense. In this experiment even the positive-mortality rule missed the true growth rate in `r pos_final$n - pos_final$covered` of `r pos_final$n` nominal 95% intervals, about twice the intended miss rate.
+**What changed when we limited growth to 10–20?** The last extreme estimate fell outside that range. All ten ordinary starts then failed the checks for that dataset, so the rule took the ridge estimate of `r fmt(bd_case$g, 2)`. With identical starting values, growth error on the other `r length(bd_others)` shared fits was nearly unchanged. [See the comparison](#bounded).
+
+**Practical conclusion.** Check the implied ages and survival against biological evidence. The growth limit helped in one important case. Uncertainty still deserves attention. With both limits, `r bd_final$n - bd_final$covered` of `r bd_final$n` nominal 95% growth intervals missed the true value, nearly twice the intended miss rate.
 
 ### How the same sizes can suggest different ages {#sizes}
 
-In dataset **`r pos_worst$id`**, the survey counted `r pos_counts$observed[pos_counts$size == 30]` fish in size class 30. The simulation put most of the expected count in that class at **age 2**. The selected ordinary fit put most at **age 3**. It also missed the peak near size 15. The ridge fit tracked both peaks and estimated growth at `r fmt(pos_alt$g, 2)`. The selection rule kept the ordinary fit because one of its ten starts passed.
+In dataset **`r pos_worst$id`**, the survey counted `r pos_counts$observed[pos_counts$size == 30]` fish in size class 30. The simulation put most of the expected count in that class at **age 2**. The selected ordinary fit put most at **age 3**. It also missed the peak near size 15. The ridge fit tracked both peaks and estimated growth at `r fmt(pos_alt$g, 2)`. With mortality constrained and growth free, the rule kept the ordinary fit because one start passed. Adding the growth limits led to a ridge fit that agreed with the bottom panel to two decimal places.
 
 ```{r}
 #| label: fig-age-mixture
@@ -22,11 +24,11 @@ In dataset **`r pos_worst$id`**, the survey counted `r pos_counts$observed[pos_c
 #| fig-height: 6.6
 #| fig-dpi: 160
 #| fig-alt: "The same size counts appear as dots in three panels. At size 30 most of the expected fish are age 2 in the simulation and ridge fit, but age 3 in the selected ordinary fit."
-#| fig-cap: "Dataset 427, selected for its large growth error. Dots show the same 3,799 observed fish summed over 100 hauls. Colors show each age’s contribution to the expected counts. The top uses simulated haul effects and the fits use their estimated haul effects."
+#| fig-cap: "Dataset 427 in the positive-mortality run with growth free. Dots show the same 3,799 observed fish summed over 100 hauls. Colors show each age’s contribution to the expected counts. The top uses simulated haul effects and the fits use their estimated haul effects."
 age_plot(pos_example)
 ```
 
-[Download counts and age contributions](positive-example.csv) · [Compare all 1,000 datasets](#positive)
+[Download counts and age contributions](positive-example.csv) · [Compare all 1,000 datasets](#bounded)
 
 ### The fish-size equations {#equations}
 

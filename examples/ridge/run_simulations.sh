@@ -15,3 +15,8 @@ Rscript --vanilla multistart.R --positive
 Rscript --vanilla multistart_summary.R --positive
 Rscript --vanilla check_multistart.R --positive
 Rscript --vanilla positive_example.R
+Rscript --vanilla multistart.R --control
+Rscript --vanilla multistart_summary.R --control
+Rscript --vanilla multistart.R --bounded
+Rscript --vanilla multistart_summary.R --bounded
+Rscript --vanilla check_multistart.R --bounded

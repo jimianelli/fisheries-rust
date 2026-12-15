@@ -2,17 +2,16 @@
 options(warn = 2)
 source("backend.R")
 source("simulation_fit.R")
-positive <- "--positive" %in% commandArgs(trailingOnly = TRUE)
-prefix <- if (positive) "positive" else "multistart"
-min_z <- if (positive) mortality_floor else -Inf
+source("multistart_config.R")
 workers <- as.integer(Sys.getenv("RIDGE_WORKERS", "4"))
 stopifnot(workers >= 1, workers <= 16)
 
-source("start_vectors.R")
-design <- data.frame(start = 1:10, starts)
+design <- data.frame(start = 1:10, original_starts)
 if (positive) {
   stopifnot(isTRUE(all.equal(design, read.csv("results/multistart-starts.csv"), tolerance = 1e-14)))
 } else write.csv(design, "results/multistart-starts.csv", row.names = FALSE)
+
+if (bounded) write.csv(data.frame(start = 1:10, starts), result("starts"), row.names = FALSE)
 
 original <- readRDS("build/sim-fits.rds")
 ordinary <- subset(original, method == "Ordinary")
@@ -23,8 +22,10 @@ run_starts <- function(i) {
   y <- simulate_fish(seed)$counts
   hash <- digest::digest(as.integer(y), algo = "sha256")
   stopifnot(identical(hash, reference$hash[i]))
-  fits <- do.call(rbind, lapply(seq_len(nrow(starts)), function(j) {
-    fit_sample(y, FALSE, starts[j, ], min_z = min_z)
+  # For the start-only control the unchanged fits are already available.
+  indices <- if (control) 1L else seq_len(nrow(starts))
+  fits <- do.call(rbind, lapply(indices, function(j) {
+    fit_sample(y, FALSE, starts[j, ], min_z = min_z, g_bounds = g_bounds)
   }))
   # Check both previously published starts before ranking the ten fits.
   if (!positive) {
@@ -36,11 +37,11 @@ run_starts <- function(i) {
   valid <- which(fits$passed)
   stopifnot(all(is.finite(fits$nll[valid])))
   ranks <- rep(NA_integer_, nrow(fits))
-  ranks[valid] <- rank(fits$nll[valid], ties.method = "first")
+  if (!control) ranks[valid] <- rank(fits$nll[valid], ties.method = "first")
   rows <- data.frame(id = i, seed, hash, start = seq_len(nrow(fits)), nll_rank = ranks, fits)
   if (!positive) return(rows)
   # Fit the bounded fallback separately, so it never competes on NLL.
-  rc <- fit_sample(y, TRUE, starts[1, ], min_z = min_z)
+  rc <- fit_sample(y, TRUE, starts[1, ], min_z = min_z, g_bounds = g_bounds)
   rbind(rows, data.frame(id = i, seed, hash, start = 1L, nll_rank = NA_integer_, rc))
 }
 tic <- proc.time()[["elapsed"]]
@@ -50,13 +51,15 @@ for (i in seq_along(batches)) {
   attempts <- parallel::mclapply(ids, run_starts, mc.cores = workers, mc.set.seed = FALSE)
   stopifnot(all(vapply(attempts, is.data.frame, logical(1))))
   batches[[i]] <- do.call(rbind, attempts)
-  cat(sprintf("%d datasets, %d fits, %.1f seconds\n", max(ids), (10 + positive) * max(ids),
+  cat(sprintf("%d datasets, %d fits, %.1f seconds\n", max(ids), i * nrow(batches[[i]]),
               proc.time()[["elapsed"]] - tic))
 }
 fits <- do.call(rbind, batches)
 ord <- subset(fits, method == "Ordinary")
-stopifnot(nrow(ord) == 10000L, all(table(ord$id, ord$start) == 1),
-          all(table(ord$hash, ord$start) == 1), all(ord$passed == !is.na(ord$nll_rank)),
+stopifnot(nrow(ord) == (if (control) 1000L else 10000L), all(table(ord$id, ord$start) == 1),
+          all(table(ord$hash, ord$start) == 1), control || all(ord$passed == !is.na(ord$nll_rank)),
+          all(fits$g[fits$passed] > g_bounds[1] & fits$g[fits$passed] < g_bounds[2]),
+          all(fits$initial_g >= g_bounds[1] & fits$initial_g <= g_bounds[2], na.rm = TRUE),
           all(fits$z[fits$passed] > min_z), all(fits$initial_z >= min_z, na.rm = TRUE))
 if (positive) stopifnot(identical(subset(fits, method == "Corrected")$id, 1:1000))
 saveRDS(fits, paste0("build/", prefix, ".rds"))
@@ -70,4 +73,4 @@ print(with(fits, table(warning_text)))
 # binary values as hexadecimal too, so rankings can be audited from CSV.
 fits$nll_hex <- ifelse(is.na(fits$nll), NA_character_, sprintf("%a", fits$nll))
 fits$nll <- ifelse(is.na(fits$nll), NA_character_, sprintf("%.17g", fits$nll))
-write.csv(fits, paste0("results/", prefix, "-attempts.csv"), row.names = FALSE)
+write.csv(fits, result("attempts"), row.names = FALSE)
