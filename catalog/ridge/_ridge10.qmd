@@ -1,0 +1,97 @@
+## Ten ordinary starts and ten ridge starts {#ridge10}
+
+**Extra ridge starts recovered `r nrow(r10_new)` of the `r bd_last$failed` previous failures.** Convergence rose from `r pcent(bd_final$convergence)` to **`r pcent(r10_final$convergence)`**. Growth bias and root mean square error (RMSE) changed little. Both rules gave `r pcent(r10_final$coverage)` coverage for nominal 95% growth intervals, rounded to one decimal place.
+
+For each of the same 1,000 datasets we kept the passing ordinary fit with the **lowest negative log likelihood (NLL)**. Only if all ten ordinary starts failed did we take the passing ridge fit with the **lowest corrected NLL**. We ranked the two methods separately. Both used [the same ten vectors](bounded-starts.csv), positive total mortality and growth from 10 to 20. Start 1 used growth 20 as in the [previous comparison](#bounded).
+
+```{r}
+#| label: tbl-ridge10-growth
+#| tbl-cap: "Growth per age, true value 15. The first two rows keep all ten ordinary starts and vary the number of ridge starts. The last two use ridge correction alone. Pass rates use all 1,000 datasets. Bias, RMSE and 95% coverage use the passing fits in each row."
+bind_rows(filter(r10_growth, parameter == "g"), filter(r10_only, parameter == "g")) |>
+  transmute(rule = c("1 fallback start", "10 fallback starts", "Ridge only, 1", "Ridge only, 10"),
+            pass = pcent(convergence), bias = sprintf("%+.4f", bias),
+            rmse = fmt(rmse, 4), coverage = pcent(coverage)) |>
+  gt() |> cols_label(rule = "Ridge starts", pass = "Pass", bias = "Bias", rmse = "RMSE",
+                     coverage = "Coverage") |>
+  cols_align("right", columns = -rule) |>
+  tab_style(style = list(cell_fill(color = "#e4f4ef"), cell_text(weight = "bold")),
+            locations = cells_body(rows = 2)) |> sim_style()
+```
+
+The new rule retained all **`r r10_last$ordinary` ordinary fits** and used **`r r10_last$corrected` ridge fits**. Only dataset `r r10_failed$id` failed all 20 attempts. On dataset 33, every ridge start failed but an ordinary fit passed. That explains why the combined rule returned one more fit than ridge correction alone.
+
+For **total mortality** (true value 1), increasing ridge starts from one to ten changed bias from `r sprintf("%+.4f", r10_z$bias[1])` to `r sprintf("%+.4f", r10_z$bias[2])`, RMSE from `r fmt(r10_z$rmse[1], 4)` to `r fmt(r10_z$rmse[2], 4)` and coverage from `r pcent(r10_z$coverage[1])` to `r pcent(r10_z$coverage[2])`.
+
+### Which datasets did the extra starts recover?
+
+In the listed order, ridge start 2 recovered `r sum(r10_recovery$first == 2)` datasets. Only start 4 passed for dataset 470. Later starts sometimes reached a lower corrected NLL, but they added no further successes in this experiment. The first passing start and the eventual winner can differ.
+
+```{r}
+#| label: fig-ridge10-recovered
+#| fig-width: 7.6
+#| fig-height: 3.65
+#| fig-dpi: 160
+#| fig-alt: "Eight previously failed datasets now have estimates. Each growth interval includes 15 and each total mortality interval includes 1."
+#| fig-cap: "The eight newly recovered fits. Dots show the selected estimates, horizontal lines show their 95% intervals, and dashed lines mark the simulated values. These eight cases are a selected subset of the 1,000 datasets."
+r10_plot(r10_recovery)
+```
+
+**What changed for uncertainty?** On the `r bd_final$n` datasets where both strategies passed, the number of intervals containing true growth changed from `r r10_shared_g$covered[1]` to `r r10_shared_g$covered[2]`. All `r nrow(r10_new)` new intervals included 15. That brought the total to **`r r10_final$covered` of `r r10_final$n`**. The extra starts made it easier to get an estimate. The intervals still missed the true value more often than the 5% expected from a 95% interval.
+
+### Accuracy for all five parameters
+
+::: {.panel-tabset}
+
+#### All passing fits
+
+Both strategies use ten ordinary starts. The ridge column gives the number of corrected starts available after ordinary failure. The rows use `r bd_final$n` and `r r10_final$n` fits, respectively.
+
+```{r}
+#| label: tbl-ridge10-all
+#| tbl-cap: "One versus ten ridge fallback starts on each strategy’s passing fits."
+sim_table(r10_all, "Ridge")
+```
+
+#### Shared fits
+
+On the same `r bd_final$n` datasets, growth RMSE changed by `r fmt(r10_delta_g$delta_rmse, 5)` with a paired Monte Carlo standard error of `r fmt(r10_delta_g$delta_rmse_mcse, 5)`. Growth coverage changed by `r fmt(100 * r10_delta_g$delta_coverage, 2)` percentage points (paired standard error `r fmt(100 * r10_delta_g$delta_coverage_mcse, 2)` points).
+
+```{r}
+#| label: tbl-ridge10-matched
+#| tbl-cap: "The same datasets under both fallback rules."
+sim_table(r10_shared, "Ridge")
+```
+
+#### Shared ridge fits
+
+Both strategies used ridge correction on these `r nrow(r10_prior)` datasets. A different start won on `r sum(r10_prior$start != 1)` of them. The corrected NLL improved by more than 0.000001 on `r sum(r10_prior$ridge_nll_improvement > 1e-6)`. This threshold describes the changes only. Selection used full precision.
+
+```{r}
+#| label: tbl-ridge10-fallback
+#| tbl-cap: "Only datasets that required a ridge fallback and passed both strategies."
+sim_table(r10_fallback, "Ridge")
+```
+
+#### Ridge alone
+
+We ran the corrected model on all 1,000 datasets to measure its performance separately. Start 1 passed on `r sum(r10_first$passed)` datasets and at least one of the ten starts passed on `r sum(r10_best$passed)`.
+
+```{r}
+#| label: tbl-ridge10-only
+#| tbl-cap: "Ridge correction alone, each strategy on its own passing fits."
+sim_table(r10_only, "Ridge")
+```
+
+:::
+
+::: {.callout-note collapse="true"}
+## Selection and numerical checks
+
+All 1,000 count hashes matched the earlier study. We reused the 10,000 ordinary fits from the bounded run. The 10,000 new ridge fits started with fresh model objects and zero log weights. Start 1 reproduced the previous corrected results exactly. Each of the `r sum(r10_trials$passed)` passing corrected attempts met the [same checks](#simulations). We ranked the final NLL within each method and broke exact ties by start order. Each selected fit supplied its own standard errors for two-sided 95% Wald intervals.
+
+The maximum absolute gradient among selected fits was `r sprintf("%.3e", max(r10_ok$gradient))`, the maximum inner gradient was `r sci(max(r10_ok$inner_gradient))` and the smallest Hessian eigenvalue was `r fmt(min(r10_ok$min_eigen), 3)`. For dataset `r r10_failed$id`, nine corrected starts returned an optimizer failure code and one encountered a numerical error.
+
+We evaluated the selected parameters independently in RTMB on `r nrow(r10_checks)` datasets, including every recovered fit, [dataset 427](#sizes) and the largest growth errors under both rules. The largest differences were `r sci(max(r10_checks$nll_gap))` in NLL, `r sci(max(r10_checks$gradient_gap))` in a gradient component and `r sci(max(r10_checks$se_gap))` in a standard error.
+:::
+
+[10,000 ridge attempts](ridge10-attempts.csv) · [10,000 ordinary attempts](bounded-attempts.csv) · [Selected fits](ridge10-fits.csv) · [Starting vectors](bounded-starts.csv) · [Results by ridge start count](ridge10-path.csv) · [Parameter results](ridge10-metrics.csv) · [Paired changes](ridge10-paired.csv) · [RTMB checks](ridge10-checks.csv) · [Reproduce](#reproduce)

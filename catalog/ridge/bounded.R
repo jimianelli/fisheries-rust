@@ -26,7 +26,7 @@ stopifnot(sum(bd_design != ms_design) == 1, ms_design$g[1] == 21, bd_design$g[1]
           all(bd_checks$gradient_gap < 1e-6), all(bd_checks$se_gap < 1e-5),
           all(bd_checks$max_gradient < 1e-4), all(bd_checks$min_eigen > 0))
 # Independently sort passing ordinary fits and check both sets of decisions.
-check_choices <- function(attempts, decisions) {
+check_choices <- function(attempts, decisions, multiple_ridge = FALSE) {
   ordinary <- filter(attempts, method == "Ordinary")
   ridge <- filter(attempts, method == "Corrected")
   winners <- ordinary |> filter(passed) |> arrange(id, as.numeric(nll_hex), start) |>
@@ -37,7 +37,8 @@ check_choices <- function(attempts, decisions) {
   stopifnot(identical(decisions$id, 1:1000), identical(decisions$hash, pos_log$hash),
             identical(attempts$hash, decisions$hash[attempts$id]),
             identical(attempts$seed, decisions$seed[attempts$id]),
-            identical(ridge$id, 1:1000), all(ridge$start == 1L),
+            identical(ridge$id, 1:1000),
+            if (multiple_ridge) identical(rc$start, ridge$start[rc$id]) else all(ridge$start == 1L),
             all(table(ordinary$id, ordinary$start) == 1L), nrow(ordinary) == 10000L,
             identical(used$id, winners$id), identical(used$start, winners$start),
             all(decisions$ordinary_passes == tabulate(ordinary$id[ordinary$passed], 1000)),

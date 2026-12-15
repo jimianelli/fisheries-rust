@@ -20,3 +20,6 @@ Rscript --vanilla multistart_summary.R --control
 Rscript --vanilla multistart.R --bounded
 Rscript --vanilla multistart_summary.R --bounded
 Rscript --vanilla check_multistart.R --bounded
+Rscript --vanilla multistart.R --ridge10
+Rscript --vanilla ridge10_summary.R --ridge10
+Rscript --vanilla check_multistart.R --ridge10

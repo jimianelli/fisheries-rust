@@ -6,10 +6,6 @@ source("simulation_fit.R")
 source("check_fits.R")
 source("summary_helpers.R")
 source("multistart_config.R")
-read_attempts <- function(path) {
-  read.csv(path, colClasses = c(nll_hex = "character", nll = "character")) |>
-    mutate(nll_text = nll, nll = as.numeric(nll_hex)) |> arrange(id, start)
-}
 logbook <- read_attempts(result("attempts"))
 if (control) {
   # Only start 1 changes. Reuse the other nine fits on identical observations
@@ -56,12 +52,7 @@ if (positive) {
             all(logbook$g >= g_bounds[1] & logbook$g <= g_bounds[2], na.rm = TRUE),
             all(logbook$g[logbook$passed] > g_bounds[1] & logbook$g[logbook$passed] < g_bounds[2]))
 }
-valid <- filter(attempts, passed)
-stopifnot(all(is.finite(valid$nll)))
-rank_check <- valid |> arrange(id, nll_rank) |> group_by(id) |>
-  summarise(complete = all(nll_rank == seq_len(n())), ordered = identical(order(nll, start), seq_len(n())),
-            .groups = "drop")
-stopifnot(all(rank_check$complete), all(rank_check$ordered))
+valid <- passing_starts(attempts)
 
 fields <- c("code", "nll", "gradient", "inner_gradient", "min_eigen", "asymmetry",
             names(truth), paste0("se_", names(truth)))
@@ -107,15 +98,7 @@ if (control) {
   print(count(best, selected))
   quit(save = "no")
 }
-path <- imap_dfr(runs, function(d, k) {
-  ok <- filter(d, passed)
-  err <- ok$g - truth[["g"]]
-  data.frame(starts = k, ordinary = sum(d$selected == "Ordinary"),
-             corrected = sum(d$selected == "Corrected"), failed = sum(!d$passed),
-             accepted = nrow(ok), convergence = mean(d$passed), bias = mean(err),
-             rmse = sqrt(mean(err^2)), covered = sum(abs(err) <= z95 * ok$se_g),
-             coverage = mean(abs(err) <= z95 * ok$se_g))
-})
+path <- start_path(runs)
 stopifnot(identical(path$starts, 1:10), all(diff(path$ordinary) >= 0),
           all(diff(path$failed) <= 0), all(path$accepted + path$failed == 1000L))
 # start_factor tags the original study (and the corrected fallback start).

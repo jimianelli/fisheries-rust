@@ -12,7 +12,9 @@ In [the original RTMB example](https://github.com/kaskr/RTMB/blob/b6a50132ab12d9
 
 **What changed when we limited growth to 10–20?** The last extreme estimate fell outside that range. All ten ordinary starts then failed the checks for that dataset, so the rule took the ridge estimate of `r fmt(bd_case$g, 2)`. With identical starting values, growth error on the other `r length(bd_others)` shared fits was nearly unchanged. [See the comparison](#bounded).
 
-**Practical conclusion.** Check the implied ages and survival against biological evidence. The growth limit helped in one important case. Uncertainty still deserves attention. With both limits, `r bd_final$n - bd_final$covered` of `r bd_final$n` nominal 95% growth intervals missed the true value, nearly twice the intended miss rate.
+**What did the extra ridge starts buy us?** The [ten-start ridge fallback](#ridge10) reduced the number of failures from `r bd_last$failed` to `r r10_last$failed`. Growth root mean square error (RMSE) changed from `r fmt(bd_final$rmse, 4)` to `r fmt(r10_final$rmse, 4)`. The benefit was getting an answer on more datasets.
+
+**Practical conclusion.** Check the implied ages and survival against biological evidence even when the fit converges. With both limits and ten starts for each method, `r r10_final$n - r10_final$covered` of `r r10_final$n` nominal 95% growth intervals missed the true value, nearly twice the intended miss rate.
 
 ### How the same sizes can suggest different ages {#sizes}
 

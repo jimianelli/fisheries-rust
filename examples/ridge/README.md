@@ -98,3 +98,19 @@ The `--bounded` run fits both the ordinary and ridge-corrected objectives with 1
 - The `--control` run changes start 1 to 20 with positive mortality and leaves growth free during estimation. bounded-control-attempts.csv contains the two changed attempts per dataset. multistart_summary.R combines these with unchanged ordinary starts 2–10 from positive-attempts.csv and recomputes ranks from the exact hexadecimal NLLs. bounded-control-fits.csv records the resulting decisions.
 - bounded-metrics.csv compares Bounded (both constraints), Positive (mortality only), Control (mortality only, adjusted first start), Multi (neither constraint), Retry, BestBounded (ordinary alone) and BoundedRidge (corrected alone). Accepted uses each method’s passing fits. Matched uses the shared successes of Bounded and Positive. SameStart uses the shared successes of Bounded and Control. bounded-paired.csv gives Bounded minus the specified reference and paired Monte Carlo standard errors. Convergence always uses all 1,000 datasets.
 - bounded-checks.csv compares RTMB and Rust at the selected parameters and recovered conditional modes for the four largest growth errors from each of the two main runs where a bounded fit passed. Overlapping IDs appear once. All passing estimates remain in the performance measures.
+
+## Ten ridge starts after ten ordinary starts
+
+The final comparison keeps all ten ordinary fits from the bounded run. It uses the same bounded-starts.csv vectors for ten fresh ridge-corrected fits on each dataset. Both methods constrain growth to 10–20 and total mortality to at least 1e−8. The first growth start is 20 as in the previous comparison. To rerun this step after the bounded study, keep the same single-thread BLAS settings and run
+
+```sh
+Rscript --vanilla multistart.R --ridge10
+Rscript --vanilla ridge10_summary.R --ridge10
+Rscript --vanilla check_multistart.R --ridge10
+```
+
+- multistart.R verifies each simulated count hash and reproduces the original bounded ridge start 1 at full precision. ridge10-attempts.csv holds 10,000 corrected attempts. The 10,000 ordinary attempts are in bounded-attempts.csv. The two sets of ranks are independent. Only passing fits get a rank, based on final NLL with exact ties going to the earlier start.
+- ridge10_summary.R retains the best passing ordinary fit wherever one exists. Only if all ordinary attempts fail does it choose the passing ridge fit with lowest corrected NLL. ridge10-fits.csv records one decision per dataset, including failures. The start column identifies the selected vector for either method. For corrected selections where ridge start 1 passed, ridge_nll_improvement gives its final NLL minus the winning corrected NLL. The winning fit supplies all estimates and standard errors.
+- ridge10-path.csv holds the ordinary starts fixed at ten. The starts column counts the first k corrected vectors available for fallback. Changes along this path depend on the order of the vectors.
+- ridge10-metrics.csv reports Bounded (one ridge fallback), Ridge10 (ten ridge starts), BestBounded (ordinary alone), BoundedRidge (ridge start 1 alone) and BestRidge (best of ten corrected starts alone). Accepted uses each strategy’s passing fits for estimation and all 1,000 for convergence. Matched compares both fallback rules on shared successes. Fallback isolates their shared ridge selections. Recovered contains newly successful datasets. RidgeMatched compares corrected-only strategies on shared successes. ridge10-paired.csv gives the ten-start result minus the corresponding single-ridge-start reference, with paired Monte Carlo standard errors.
+- ridge10-checks.csv compares RTMB with Rust at the selected values and conditional modes for the four largest growth errors under each fallback rule, all newly successful datasets and dataset 427. Each ID appears once.

@@ -11,7 +11,10 @@ if (positive) {
   stopifnot(isTRUE(all.equal(design, read.csv("results/multistart-starts.csv"), tolerance = 1e-14)))
 } else write.csv(design, "results/multistart-starts.csv", row.names = FALSE)
 
-if (bounded) write.csv(data.frame(start = 1:10, starts), result("starts"), row.names = FALSE)
+if (ridge10) {
+  stopifnot(isTRUE(all.equal(data.frame(start = 1:10, starts),
+                             read.csv("results/bounded-starts.csv"), tolerance = 1e-14)))
+} else if (bounded) write.csv(data.frame(start = 1:10, starts), result("starts"), row.names = FALSE)
 
 original <- readRDS("build/sim-fits.rds")
 ordinary <- subset(original, method == "Ordinary")
@@ -25,7 +28,7 @@ run_starts <- function(i) {
   # For the start-only control the unchanged fits are already available.
   indices <- if (control) 1L else seq_len(nrow(starts))
   fits <- do.call(rbind, lapply(indices, function(j) {
-    fit_sample(y, FALSE, starts[j, ], min_z = min_z, g_bounds = g_bounds)
+    fit_sample(y, corrected = ridge10, start = starts[j, ], min_z = min_z, g_bounds = g_bounds)
   }))
   # Check both previously published starts before ranking the ten fits.
   if (!positive) {
@@ -39,7 +42,7 @@ run_starts <- function(i) {
   ranks <- rep(NA_integer_, nrow(fits))
   if (!control) ranks[valid] <- rank(fits$nll[valid], ties.method = "first")
   rows <- data.frame(id = i, seed, hash, start = seq_len(nrow(fits)), nll_rank = ranks, fits)
-  if (!positive) return(rows)
+  if (!positive || ridge10) return(rows)
   # Fit the bounded fallback separately, so it never competes on NLL.
   rc <- fit_sample(y, TRUE, starts[1, ], min_z = min_z, g_bounds = g_bounds)
   rbind(rows, data.frame(id = i, seed, hash, start = 1L, nll_rank = NA_integer_, rc))
@@ -55,13 +58,20 @@ for (i in seq_along(batches)) {
               proc.time()[["elapsed"]] - tic))
 }
 fits <- do.call(rbind, batches)
-ord <- subset(fits, method == "Ordinary")
-stopifnot(nrow(ord) == (if (control) 1000L else 10000L), all(table(ord$id, ord$start) == 1),
-          all(table(ord$hash, ord$start) == 1), control || all(ord$passed == !is.na(ord$nll_rank)),
+ranked <- if (ridge10) fits else subset(fits, method == "Ordinary")
+stopifnot(nrow(ranked) == (if (control) 1000L else 10000L), all(table(ranked$id, ranked$start) == 1),
+          all(table(ranked$hash, ranked$start) == 1), control || all(ranked$passed == !is.na(ranked$nll_rank)),
           all(fits$g[fits$passed] > g_bounds[1] & fits$g[fits$passed] < g_bounds[2]),
           all(fits$initial_g >= g_bounds[1] & fits$initial_g <= g_bounds[2], na.rm = TRUE),
           all(fits$z[fits$passed] > min_z), all(fits$initial_z >= min_z, na.rm = TRUE))
-if (positive) stopifnot(identical(subset(fits, method == "Corrected")$id, 1:1000))
+if (ridge10) {
+  # Start 1 must reproduce the previous single corrected fit in every detail.
+  prior <- subset(readRDS("build/bounded.rds"), method == "Corrected")
+  replay <- subset(fits, start == 1L)
+  stopifnot(all(fits$method == "Corrected"), identical(prior$id, 1:1000),
+            all(vapply(setdiff(names(fits), "nll_rank"),
+                       function(k) identical(prior[[k]], replay[[k]]), logical(1))))
+} else if (positive) stopifnot(identical(subset(fits, method == "Corrected")$id, 1:1000))
 saveRDS(fits, paste0("build/", prefix, ".rds"))
 print(with(fits, table(method, reason)))
 print(with(fits, table(start, reason)))

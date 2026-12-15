@@ -46,3 +46,30 @@ paired_changes <- function(pairs, reference, alternative) pairs |>
             delta_coverage = mean(covered_alt - covered_ref),
             delta_coverage_mcse = sd(covered_alt - covered_ref) / sqrt(n),
             .groups = "drop")
+
+# Multistart comparisons preserve exact NLLs through CSV round trips.
+read_attempts <- function(path) {
+  read.csv(path, colClasses = c(nll_hex = "character", nll = "character")) |>
+    mutate(nll_text = nll, nll = as.numeric(nll_hex)) |> arrange(id, start)
+}
+
+passing_starts <- function(attempts) {
+  stopifnot(all(attempts$passed == !is.na(attempts$nll_rank)))
+  valid <- filter(attempts, passed)
+  stopifnot(all(is.finite(valid$nll)))
+  rank_check <- valid |> arrange(id, nll_rank) |> group_by(id) |>
+    summarise(complete = all(nll_rank == seq_len(n())), ordered = identical(order(nll, start), seq_len(n())),
+              .groups = "drop")
+  stopifnot(all(rank_check$complete), all(rank_check$ordered))
+  valid
+}
+
+start_path <- function(runs) imap_dfr(runs, function(d, k) {
+  ok <- filter(d, passed)
+  err <- ok$g - truth[["g"]]
+  data.frame(starts = k, ordinary = sum(d$selected == "Ordinary"),
+             corrected = sum(d$selected == "Corrected"), failed = sum(!d$passed),
+             accepted = nrow(ok), convergence = mean(d$passed), bias = mean(err),
+             rmse = sqrt(mean(err^2)), covered = sum(abs(err) <= z95 * ok$se_g),
+             coverage = mean(abs(err) <= z95 * ok$se_g))
+})

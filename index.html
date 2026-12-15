@@ -2644,7 +2644,7 @@ opacity: .56;
 @media (max-width: 440px) {
 #ridge .project-title h2 {font-size: 1.25rem;}
 #ridge .ridge-results {font-size: clamp(.68rem, 3.15vw, .84rem);}
-#ridge .ridge-results tbody tr:nth-last-child(-n+2) th {max-width: 3.6rem; padding-right: .25rem;}
+#ridge .ridge-results tbody tr:nth-last-child(-n+3) th {max-width: 3.6rem; padding-right: .25rem;}
 #ridge .project-evidence {padding: .7rem .5rem;}
 }
 </style>
@@ -2811,7 +2811,7 @@ opacity: .56;
         <p>On 80 shared test points, Rust evaluated the objective and all 1,032 derivatives 6.9× faster than RTMB. Compare the full fits and see why the female trawl selectivity peak is hard to estimate.</p>
       </div>
     </article>
-    <article id="ridge" class="project" data-category="methods" data-keywords="RTMB to Rust benchmark convergence bias RMSE interval coverage paired simulations bounds constrained growth 10 to 20 positive mortality Z problem equations plain language conclusion multiple starting values multistart ten starts minimum negative log likelihood NLL ordinary first fallback hybrid retry before fallback three-step uncorrected warm start corrected starting values haul effects retry ridge.correct RCTerm Laplace approximation growth random effects Poisson mixture fish size length distribution Kasper Kristensen">
+    <article id="ridge" class="project" data-category="methods" data-keywords="RTMB to Rust benchmark convergence bias RMSE interval coverage paired simulations ten ridge starts ridge fallback 10 + 10 bounds constrained growth 10 to 20 positive mortality Z problem equations plain language conclusion multiple starting values multistart ten starts minimum negative log likelihood NLL ordinary first fallback hybrid retry before fallback three-step uncorrected warm start corrected starting values haul effects retry ridge.correct RCTerm Laplace approximation growth random effects Poisson mixture fish size length distribution Kasper Kristensen">
       <div class="project-about">
         <div class="project-title">
           <svg class="project-mark" viewbox="0 0 64 64" width="56" height="56" aria-hidden="true" focusable="false">
@@ -2823,10 +2823,11 @@ opacity: .56;
         <ul class="stack-tags" aria-label="Ridge correction implementation"><li>RTMB reference</li><li>Native Rust</li></ul>
         <p><strong>The problem.</strong> Can we estimate how fast fish grow and how many survive from size counts alone? Fish of different ages overlap in size across 100 simulated hauls. Different growth rates and age mixtures can produce similar counts.</p>
         <p>At age <i>a</i>, mean size = <i>g</i> × <i>a</i> and survival = e<sup>−<i>Za</i></sup>. We simulated growth <i>g</i> = 15 and total mortality <i>Z</i> = 1.</p>
-        <p><strong>Conclusion.</strong> Ridge correction helped more fits converge. With positive mortality, limiting growth to 10–20 reduced growth RMSE by 46.5%. Almost all the gain came from one dataset, where the estimate changed from 9.86 to 15.08. Check the age mix even when the model converges.</p>
+        <p><strong>Conclusion.</strong> Trying ten ridge starts recovered 8 of the 9 previous failures. Growth error barely changed. The 95% intervals included the true growth rate in 909 of 999 fits, about 91%.</p>
         <p>Rust ran the original corrected fit with standard errors <strong>22.7× faster</strong> than RTMB.</p>
         <div class="project-links">
           <a href="./ridge/index.html#example">Problem, equations and conclusion</a>
+          <a href="./ridge/index.html#ridge10">Ten ridge starts</a>
           <a href="./ridge/index.html#bounded">Growth 10–20 and positive mortality</a>
           <a href="./ridge/index.html#positive">Positive mortality</a>
           <a href="./ridge/index.html#multistart">Ten starting values</a>
@@ -2841,7 +2842,7 @@ opacity: .56;
       </div>
       <div class="project-evidence">
         <h3 class="anchored">Growth across 1,000 simulations</h3>
-        <p>With both limits, ten starts yielded 531 ordinary fits. Ridge correction supplied 460 more. The remaining 9 datasets failed both ways. Growth bias rose slightly and coverage stayed near 91%.</p>
+        <p>The last two rows restrict growth to 10–20 and mortality to positive values. Both try ten ordinary starts, then one or ten ridge starts if all ordinary fits fail.</p>
         
 <table class="ridge-results caption-top table" aria-label="Convergence in 1,000 simulations and growth results among passing fits">
 <thead>
@@ -2897,18 +2898,26 @@ opacity: .56;
 <td>90.9%</td>
 </tr>
 <tr class="odd">
-<th data-quarto-table-cell-role="th" scope="row">10 starts, both limits</th>
+<th data-quarto-table-cell-role="th" scope="row">10 + 1</th>
 <td>99.1%</td>
 <td>+0.0321</td>
 <td>0.1032</td>
 <td>91.0%</td>
 </tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th" scope="row">10 + 10</th>
+<td>99.9%</td>
+<td>+0.0325</td>
+<td>0.1031</td>
+<td>91.0%</td>
+</tr>
 </tbody>
 </table>
 
-        <p>Pass uses all 1,000 datasets. The other columns use passing fits. The 95% intervals included 15 in 902 of 991 fits with both limits.</p>
+        <p><strong>10 + 10</strong> kept 531 ordinary fits and 468 ridge fits. One dataset failed both ways. Pass uses all 1,000 datasets. Accuracy uses passing fits.</p>
         <details class="mt-2"><summary>Strategy definitions and corrected starts</summary>
-        <p>All three ten-start rules keep the passing ordinary fit with the lowest negative log likelihood. They use ridge correction only if all ten fail. The last row requires positive mortality and growth from 10 to 20 for both methods. Start 1 used growth 20 because its original value of 21 exceeded the limit. The other nine starts stayed the same.</p>
+        <p>Each ten-start rule keeps the passing ordinary fit with the lowest negative log likelihood. When all ten fail, the last row uses the passing corrected fit with the lowest corrected negative log likelihood. The earlier rows use one ridge start.</p>
+        <p>With positive mortality, limiting growth to 10–20 reduced growth RMSE by 46.5%. Almost all that gain came from dataset 427, where growth changed from 9.86 to 15.08. The first growth start moved from 21 to 20 to respect the upper limit.</p>
         <p>On the 335 datasets where both single starts passed, growth coverage fell from 97.0% to 86.6% with correction.</p>
         <p>Fallback takes the corrected fit after one ordinary failure. Retry first tries ordinary Laplace from the corrected estimates. The 75 successful retries improved growth coverage by 6 intervals.</p>
         <p>Convergence rose from 33.7% to 35.0% with the five estimates and to 37.3% with haul effects too.</p>

@@ -10,19 +10,29 @@ source("multistart_config.R")
 decisions <- read.csv(result("fits"))
 worst <- function(d) head(order(abs(d$g - truth[["g"]]), decreasing = TRUE, na.last = NA), 4)
 extremes <- worst(decisions)
-if (positive) {
+if (ridge10) {
+  previous <- read.csv("results/bounded-fits.csv")
+  rescued <- which(decisions$passed & !previous$passed)
+  extremes <- unique(c(worst(previous), extremes, rescued, 427L))
+  stopifnot(all(decisions$passed[extremes]))
+} else if (positive) {
   previous <- if (bounded) "results/positive-fits.csv" else "results/multistart-fits.csv"
   extremes <- union(worst(read.csv(previous)), extremes)
   extremes <- extremes[decisions$passed[extremes]]
 }
 reference <- readRDS("build/sim-fits.rds")
 attempts <- readRDS(paste0("build/", prefix, ".rds"))
+if (ridge10) {
+  # The ordinary winners still come from the ten bounded ordinary starts.
+  attempts <- rbind(subset(readRDS("build/bounded.rds"), method == "Ordinary"), attempts)
+}
 checks <- list()
 for (i in extremes) {
   row <- decisions[i, ]
   observed$N <- simulate_fish(row$seed)$counts
   rc <- row$selected == "Corrected"
-  fit <- if (rc && positive) subset(attempts, id == i & method == "Corrected") else
+  fit <- if (ridge10) subset(attempts, id == i & method == row$selected & nll_rank == 1L) else
+    if (rc && positive) subset(attempts, id == i & method == "Corrected") else
     if (rc) subset(reference, id == i & method == "Corrected" & start_factor == 1.4) else
     subset(attempts, id == i & nll_rank == 1)
   stopifnot(nrow(fit) == 1, fit$passed, fit$hash == row$hash,

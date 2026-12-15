@@ -2,11 +2,12 @@
 # moves the same input as the bounded run, leaving growth free thereafter.
 source("start_vectors.R")
 args <- commandArgs(trailingOnly = TRUE)
-stopifnot(length(args) <= 1, all(args %in% c("--positive", "--bounded", "--control")))
-bounded <- "--bounded" %in% args
+stopifnot(length(args) <= 1, all(args %in% c("--positive", "--bounded", "--control", "--ridge10")))
+ridge10 <- "--ridge10" %in% args
+bounded <- ridge10 || "--bounded" %in% args
 control <- "--control" %in% args
 positive <- bounded || control || "--positive" %in% args
-prefix <- if (bounded) "bounded" else if (control) "bounded-control" else
+prefix <- if (ridge10) "ridge10" else if (bounded) "bounded" else if (control) "bounded-control" else
   if (positive) "positive" else "multistart"
 result <- function(tag) paste0("results/", prefix, "-", tag, ".csv")
 min_z <- if (positive) mortality_floor else -Inf
