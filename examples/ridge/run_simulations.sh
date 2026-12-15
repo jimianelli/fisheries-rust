@@ -23,3 +23,6 @@ Rscript --vanilla check_multistart.R --bounded
 Rscript --vanilla multistart.R --ridge10
 Rscript --vanilla ridge10_summary.R --ridge10
 Rscript --vanilla check_multistart.R --ridge10
+Rscript --vanilla retry10.R --bounded
+Rscript --vanilla retry10_summary.R
+Rscript --vanilla check_retry10.R --bounded

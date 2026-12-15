@@ -114,3 +114,19 @@ Rscript --vanilla check_multistart.R --ridge10
 - ridge10-path.csv holds the ordinary starts fixed at ten. The starts column counts the first k corrected vectors available for fallback. Changes along this path depend on the order of the vectors.
 - ridge10-metrics.csv reports Bounded (one ridge fallback), Ridge10 (ten ridge starts), BestBounded (ordinary alone), BoundedRidge (ridge start 1 alone) and BestRidge (best of ten corrected starts alone). Accepted uses each strategy’s passing fits for estimation and all 1,000 for convergence. Matched compares both fallback rules on shared successes. Fallback isolates their shared ridge selections. Recovered contains newly successful datasets. RidgeMatched compares corrected-only strategies on shared successes. ridge10-paired.csv gives the ten-start result minus the corresponding single-ridge-start reference, with paired Monte Carlo standard errors.
 - ridge10-checks.csv compares RTMB with Rust at the selected values and conditional modes for the four largest growth errors under each fallback rule, all newly successful datasets and dataset 427. Each ID appears once.
+
+## One ordinary retry from the best of ten bounded ridge fits
+
+The last three steps of run_simulations.sh use the full-precision bounded.rds and ridge10.rds files in build/ and the previous ridge10-fits.csv decisions. To rerun just these steps after the ten-start studies, use the same thread limits as run_simulations.sh.
+
+```sh
+Rscript --vanilla retry10.R --bounded
+Rscript --vanilla retry10_summary.R
+Rscript --vanilla check_retry10.R --bounded
+```
+
+- Keep the ordinary fit with the lowest final NLL among passing candidates from the ten starts, if any. When every ordinary attempt fails, rank passing ridge fits by corrected NLL with ties broken by start order. If every ridge fit also fails, retain the failure. Only a passing ridge fit can supply starting values.
+- retry10.R verifies the count hashes and rank of each selected ridge fit. The main retry uses its five final parameters, fresh zero log weights, a new ordinary objective and the same growth and mortality limits. The separate haul sensitivity replays that winning ridge fit exactly and uses its 400 conditional log weights as well. Each retry solves the ordinary inner problem again. The logs retry10-attempts.csv and retry10-haul.csv contain one row per eligible dataset. The start_ fields are the five inputs, donor_start indexes bounded-starts.csv, and donor_nll_hex preserves the corrected objective.
+- retry10-fits.csv records the main decision for every dataset. Ordinary and Corrected identify the original winners. Retry uses the ordinary retry and its own uncertainty if it passes. Failed means both sets of starts failed. The start field identifies the winning original start or the donor for a retry. Missing retry flags distinguish skipped cases from failed retries.
+- retry10-metrics.csv compares direct fallback (Ridge10), the five-parameter retry (Retry10) and the separate sensitivity (Retry10Haul). Accepted uses all datasets for convergence and each rule’s passing fits for accuracy. Retried restricts both rules to the same cases that required a ridge fit. retry10-paired.csv gives changes from direct fallback and paired Monte Carlo standard errors for both samples.
+- retry10-checks.csv compares the ordinary retry with RTMB at each endpoint where the optimizer returned code zero. Both engines use the same conditional modes. The gradient and Hessian checks still apply after a nominal optimizer success.

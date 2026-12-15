@@ -14,6 +14,8 @@ In [the original RTMB example](https://github.com/kaskr/RTMB/blob/b6a50132ab12d9
 
 **What did the extra ridge starts buy us?** The [ten-start ridge fallback](#ridge10) reduced the number of failures from `r bd_last$failed` to `r r10_last$failed`. Growth root mean square error (RMSE) changed from `r fmt(bd_final$rmse, 4)` to `r fmt(r10_final$rmse, 4)`. The benefit was getting an answer on more datasets.
 
+**Did it help to retry ordinary Laplace from the best ridge fit?** [All `r rt10_n` retries failed the checks](#retry10). All `r nrow(rt10_old)` cases where a retry helped in the single-start study already had a successful ordinary fit among the ten bounded starts. Taking the ridge fit immediately gave the same results with less work.
+
 **Practical conclusion.** Check the implied ages and survival against biological evidence even when the fit converges. With both limits and ten starts for each method, `r r10_final$n - r10_final$covered` of `r r10_final$n` nominal 95% growth intervals missed the true value, nearly twice the intended miss rate.
 
 ### How the same sizes can suggest different ages {#sizes}

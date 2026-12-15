@@ -1,0 +1,51 @@
+## Retry ordinary Laplace from the best ridge fit {#retry10}
+
+**The extra ordinary fit passed on `r rt10_pass` of `r rt10_n` retries.** Taking the best ridge fit immediately and retrying first gave exactly the same estimates and intervals. Both strategies passed on **`r rt10_g$n` of 1,000 datasets (`r pcent(rt10_g$convergence)`)**.
+
+We used the same [ten starting vectors](bounded-starts.csv) for both models, kept growth between 10 and 20 and required positive total mortality.
+
+1. **`r r10_last$ordinary` datasets had a passing ordinary fit.** We kept the passing fit with the lowest ordinary negative log likelihood (NLL) for each dataset.
+2. **`r rt10_n` datasets needed ridge correction** and had at least one passing ridge fit. We used the five estimates from the fit with the lowest corrected NLL to start one fresh ordinary fit. Every retry failed the checks, so we kept the winning ridge estimates and their standard errors.
+3. **Dataset `r r10_failed$id` failed all 20 starts.** It lacked a passing ridge fit to start the retry and remains in the denominator for convergence.
+
+**Why did the [earlier retry](#retry) help?** All `r nrow(rt10_old)` datasets where a retry succeeded after a single ordinary start already had a passing ordinary fit among the ten bounded starts. The new retry reached a different group of datasets. In this example, going directly to ridge fallback saves `r rt10_n` ordinary fits with the same results.
+
+::: {.panel-tabset}
+
+### All passing fits
+
+Each row applies to both strategies. Bias is the average estimate minus the true value. Root mean square error (RMSE) gives more weight to large errors. Coverage counts how often a 95% interval included the true value.
+
+```{r}
+#| label: tbl-retry10-all
+#| tbl-cap: "Direct ridge fallback and retry before fallback on the same passing datasets. Every paired change in bias, RMSE and coverage was zero."
+rt10_table(rt10_all)
+```
+
+### Retried datasets
+
+These datasets passed only with ridge correction. Growth intervals included 15 in `r rt10_sub_g$covered` of `r rt10_sub_g$n` cases (`r pcent(rt10_sub_g$coverage)`). This subset excludes the datasets where an ordinary start passed.
+
+```{r}
+#| label: tbl-retry10-subset
+#| tbl-cap: "Results for both strategies on the datasets that required a retry. These are the retained ridge estimates."
+rt10_table(rt10_subset)
+```
+
+:::
+
+### Why did the retries fail?
+
+The optimizer reported failure on **`r sum(rt10_trials$code != 0)` retries**. On the remaining **`r nrow(rt10_code)`**, the optimizer reported success, but the likelihood was still changing too quickly at the reported estimates. The smallest maximum absolute gradient was `r fmt(min(rt10_code$gradient), 6)`, above the `0.0001` cutoff. RTMB independently confirmed all three rejections.
+
+::: {.callout-note collapse="true"}
+## Numerical checks and haul effects
+
+The optimizer reported false convergence `r sum(grepl("false convergence", rt10_trials$message))` times and reached its evaluation limit `r sum(grepl("evaluation limit", rt10_trials$message))` times. It encountered an undefined objective at a trial point in `r sum(rt10_trials$warnings > 0)` retries. These warnings can overlap the failure counts.
+
+For datasets `r paste(rt10_checks$id, collapse = ", ")`, both Rust and RTMB found positive Hessian eigenvalues, but the gradients and Hessian asymmetry exceeded the [acceptance limits](#simulations). The largest difference in NLL between engines was `r sci(max(rt10_checks$nll_gap))`. Among the **retained fits**, the largest absolute gradient was `r sprintf("%.3e", max(rt10_ok$gradient))`, the largest inner gradient was `r sci(max(rt10_ok$inner_gradient))` and the smallest Hessian eigenvalue was `r fmt(min(rt10_ok$min_eigen), 3)`.
+
+We started the 400 haul log weights at zero and re-estimated them under ordinary Laplace. In a separate check, we also initialized them from the winning ridge fit. **`r sum(rt10_haul$passed)` of `r nrow(rt10_haul)`** retries passed that way. Both checks used the exact ridge estimates and matching count hashes.
+:::
+
+[Retry attempts](retry10-attempts.csv) · [Selected fits](retry10-fits.csv) · [Parameter results](retry10-metrics.csv) · [Paired changes](retry10-paired.csv) · [RTMB checks](retry10-checks.csv) · [Haul sensitivity](retry10-haul.csv) · [Reproduce](#reproduce)

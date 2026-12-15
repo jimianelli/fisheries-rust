@@ -1,6 +1,6 @@
 ---
 title: "Ridge-corrected Laplace in RTMB and Rust"
-description: "How fish size, growth and survival relate. See the equations, an example of an incorrect age mixture and the effect of ten ordinary and ten ridge starts with growth and mortality limits in 1,000 simulations."
+description: "How fish size, growth and survival relate. See the equations, an example of an incorrect age mixture and what happened when we retried ordinary Laplace from the best of ten bounded ridge fits in 1,000 simulations."
 title-block-style: none
 lightbox: true
 format:
@@ -64,6 +64,7 @@ source("multistart.R")
 source("positive.R")
 source("bounded.R")
 source("ridge10.R")
+source("retry10.R")
 med <- function(d, field) {
   v <- tapply(d[[field]], d$engine, median)
   unname(v[c("RTMB", "Rust")])
@@ -124,19 +125,21 @@ time_table <- function(tab, label) {
 
 # Ridge-corrected Laplace {#ridge .unlisted .unnumbered}
 
-**How well can fish sizes tell us about growth and survival?** We tried ten starting values for ordinary Laplace. When all ten failed, we used the best passing ridge fit from the same ten starts. Both methods required positive mortality and growth from 10 to 20.
+**How well can fish sizes tell us about growth and survival?** We tried ten starting values for ordinary Laplace. When all ten failed, we used the best passing ridge fit from the same ten starts to try ordinary Laplace once more. Both methods required positive mortality and growth from 10 to 20.
 
-**`r r10_final$n` of 1,000 datasets passed.** Extra ridge starts recovered `r nrow(r10_new)` datasets. Growth error barely changed and 95% intervals included the true growth rate only **`r pcent(r10_final$coverage)`** of the time. [See the comparison](#ridge10).
+**`r rt10_g$n` of 1,000 datasets passed.** The extra ordinary fit succeeded on **`r rt10_pass` of `r rt10_n` retries**. Direct ridge fallback gave identical results. The 95% growth intervals included the true value in **`r pcent(rt10_g$coverage)`** of passing fits. [See the comparison](#retry10).
 
 :::
 
 ::: {.bridge-links}
 
-[The problem](#example) [Conclusion](#conclusion) [Equations](#equations) [Ten ridge starts](#ridge10) [Growth 10–20 and positive mortality](#bounded) [Positive mortality](#positive) [Ten starting values](#multistart) [Retry before fallback](#retry) [Ordinary first](#fallback) [1,000 simulations](#simulations) [Corrected starting values](#warm-start) [Timing](#timing) [Growth profiles](#profiles) [Fit checks](#checks) [Why ridges form](#toy) [Run the comparison](#reproduce)
+[The problem](#example) [Conclusion](#conclusion) [Equations](#equations) [Retry from the best ridge fit](#retry10) [Ten ridge starts](#ridge10) [Growth 10–20 and positive mortality](#bounded) [Positive mortality](#positive) [Ten starting values](#multistart) [Retry before fallback](#retry) [Ordinary first](#fallback) [1,000 simulations](#simulations) [Corrected starting values](#warm-start) [Timing](#timing) [Growth profiles](#profiles) [Fit checks](#checks) [Why ridges form](#toy) [Run the comparison](#reproduce)
 
 :::
 
 {{< include _example.qmd >}}
+
+{{< include _retry10.qmd >}}
 
 {{< include _ridge10.qmd >}}
 
