@@ -18,5 +18,5 @@ cp results/{fits,parameters,modes,checks,timings,derivatives,profiles,toy,toy-fi
    results/positive-{attempts,fits,path,metrics,paired,checks,example}.csv \
    results/bounded-{starts,attempts,fits,path,metrics,paired,checks,control-attempts,control-fits}.csv \
    results/ridge10-{attempts,fits,path,metrics,paired,checks}.csv \
-   results/retry10-{attempts,haul,fits,metrics,paired,checks}.csv \
+   results/allretry-haul-fits.csv results/{retry10,allretry}-{attempts,haul,fits,metrics,paired,checks}.csv \
    results/warm-{fits,convergence,metrics}.csv results/metrics.json "$target/"

@@ -23,6 +23,14 @@ stopifnot(identical(eligible, which(prior$selected != "Ordinary")),
           identical(donors$id, which(prior$selected == "Corrected")),
           identical(donors$start, prior$start[donors$id]), all(donors$nll_rank == 1L))
 
+# The expanded experiment uses every passing ridge start, including near ties.
+# Keep the donor rank separate from the ordinary endpoint ranking.
+tag <- if (allretry) "allretry" else "retry10"
+if (allretry) {
+  donors <- valid[order(valid$id, valid$start), ]
+  expected <- ifelse(prior$ordinary_passes == 0L, prior$ridge_passes, 0L)
+  stopifnot(identical(tabulate(donors$id, 1000), expected))
+}
 retry <- function(j) {
   d <- donors[j, ]
   y <- simulate_fish(d$seed)$counts
@@ -32,7 +40,7 @@ retry <- function(j) {
   # from zero with a new model. The ridge covariance stays with the donor.
   fixed <- fit_sample(y, FALSE, p, min_z = min_z, g_bounds = g_bounds)
   # A separate sensitivity also initializes the 400 log weights. Recreate
-  # the winning corrected start and require the same full-precision solution.
+  # each corrected fit and require the same full-precision solution.
   rc <- fit_sample(y, TRUE, starts[d$start, ], retain_modes = TRUE,
                    min_z = min_z, g_bounds = g_bounds)
   stopifnot(rc$row$passed, identical(rc$row$nll, d$nll),
@@ -55,9 +63,29 @@ for (k in c("attempts", "haul")) {
   print(with(rows, table(warning_text)))
   print(with(rows, table(error)))
   print(subset(rows, code == 0, c(id, donor_start, passed, gradient, inner_gradient, min_eigen, asymmetry)))
-  if (k == "attempts") saveRDS(rows, "build/retry10.rds")
+  if (allretry) {
+    rows$donor_rank <- donors$nll_rank
+    first <- rows[rows$donor_rank == 1L, ]
+    if (k == "attempts") {
+      previous <- readRDS("build/retry10.rds")
+      stopifnot(all(vapply(names(previous), function(p) identical(first[[p]], previous[[p]]),
+                           logical(1))))
+    }
+    # Rows are sorted by donor start, so exact NLL ties favor that order.
+    rows$nll_rank <- NA_integer_
+    ok <- which(rows$passed)
+    if (length(ok)) {
+      stopifnot(all(is.finite(rows$nll[ok])))
+      rows$nll_rank[ok] <- as.integer(ave(rows$nll[ok], rows$id[ok],
+                                         FUN = function(x) rank(x, ties.method = "first")))
+    }
+    rows$nll_hex <- ifelse(is.na(rows$nll), NA_character_, sprintf("%a", rows$nll))
+    print(table(donor_rank = rows$donor_rank, passed = rows$passed))
+    print(table(passes = tabulate(rows$id[ok], 1000)[unique(rows$id)]))
+  }
+  if (k == "attempts") saveRDS(rows, paste0("build/", tag, ".rds"))
   # Save 17 significant digits for exact replay of the five starting values.
   for (p in c(paste0("start_", names(truth)), "nll"))
     rows[[p]] <- ifelse(is.na(rows[[p]]), NA_character_, sprintf("%.17g", rows[[p]]))
-  write.csv(rows, paste0("results/retry10-", k, ".csv"), row.names = FALSE)
+  write.csv(rows, paste0("results/", tag, "-", k, ".csv"), row.names = FALSE)
 }

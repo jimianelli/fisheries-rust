@@ -1,6 +1,6 @@
 ---
 title: "Ridge-corrected Laplace in RTMB and Rust"
-description: "How fish size, growth and survival relate. See the equations, an example of an incorrect age mixture and what happened when we retried ordinary Laplace from the best of ten bounded ridge fits in 1,000 simulations."
+description: "How fish size, growth and survival relate. See the equations, an example of an incorrect age mixture and what happened when we retried ordinary Laplace from every passing bounded ridge fit in 1,000 simulations."
 title-block-style: none
 lightbox: true
 format:
@@ -65,6 +65,7 @@ source("positive.R")
 source("bounded.R")
 source("ridge10.R")
 source("retry10.R")
+source("allretry.R")
 med <- function(d, field) {
   v <- tapply(d[[field]], d$engine, median)
   unname(v[c("RTMB", "Rust")])
@@ -106,7 +107,7 @@ time_table <- function(tab, label) {
 }
 @media(max-width: 440px) {
   .bridge-story math[display="block"] { font-size: .9rem; }
-  .bridge-story :is(#tbl-ridge10-growth,#tbl-bounded-growth,#tbl-bounded-influence,#tbl-positive-cases,#tbl-positive-growth) .gt_table {font-size: 11px!important;}
+  .bridge-story :is(#tbl-allretry-decisions,#tbl-allretry-case,#tbl-ridge10-growth,#tbl-bounded-growth,#tbl-bounded-influence,#tbl-positive-cases,#tbl-positive-growth) .gt_table {font-size: 11px!important;}
   .bridge-story #tbl-multi-design .gt_table {font-size: 11px!important;}
   .bridge-story #tbl-multi-design .gt_table :is(td,th) {padding-inline: 2px!important;}
 }
@@ -125,19 +126,21 @@ time_table <- function(tab, label) {
 
 # Ridge-corrected Laplace {#ridge .unlisted .unnumbered}
 
-**How well can fish sizes tell us about growth and survival?** We tried ten starting values for ordinary Laplace. When all ten failed, we used the best passing ridge fit from the same ten starts to try ordinary Laplace once more. Both methods required positive mortality and growth from 10 to 20.
+**How well can fish sizes tell us about growth and survival?** We tried ten starting values for ordinary Laplace. When all ten failed, we tried ordinary Laplace again from each passing ridge fit, using the same ten starts for both models. Both methods required positive mortality and growth from 10 to 20.
 
-**`r rt10_g$n` of 1,000 datasets passed.** The extra ordinary fit succeeded on **`r rt10_pass` of `r rt10_n` retries**. Direct ridge fallback gave identical results. The 95% growth intervals included the true value in **`r pcent(rt10_g$coverage)`** of passing fits. [See the comparison](#retry10).
+**`r ar_g$n[1]` of 1,000 datasets passed.** Retrying from every set of five ridge estimates gave exactly the same results as direct ridge fallback. Including the 400 estimated haul effects changed the fit on one dataset. Both approaches gave **`r pcent(ar_g$coverage[1])`** coverage for 95% growth intervals. [Compare the retries](#allretry).
 
 :::
 
 ::: {.bridge-links}
 
-[The problem](#example) [Conclusion](#conclusion) [Equations](#equations) [Retry from the best ridge fit](#retry10) [Ten ridge starts](#ridge10) [Growth 10–20 and positive mortality](#bounded) [Positive mortality](#positive) [Ten starting values](#multistart) [Retry before fallback](#retry) [Ordinary first](#fallback) [1,000 simulations](#simulations) [Corrected starting values](#warm-start) [Timing](#timing) [Growth profiles](#profiles) [Fit checks](#checks) [Why ridges form](#toy) [Run the comparison](#reproduce)
+[The problem](#example) [Conclusion](#conclusion) [Equations](#equations) [Retry from every ridge fit](#allretry) [Retry from the best ridge fit](#retry10) [Ten ridge starts](#ridge10) [Growth 10–20 and positive mortality](#bounded) [Positive mortality](#positive) [Ten starting values](#multistart) [Retry before fallback](#retry) [Ordinary first](#fallback) [1,000 simulations](#simulations) [Corrected starting values](#warm-start) [Timing](#timing) [Growth profiles](#profiles) [Fit checks](#checks) [Why ridges form](#toy) [Run the comparison](#reproduce)
 
 :::
 
 {{< include _example.qmd >}}
+
+{{< include _allretry.qmd >}}
 
 {{< include _retry10.qmd >}}
 

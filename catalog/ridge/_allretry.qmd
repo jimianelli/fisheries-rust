@@ -1,0 +1,79 @@
+## Retry from every passing ridge fit {#allretry}
+
+**All `r fmt(ar_n, 0)` ordinary retries failed when we used the five ridge estimates as starting values.** Using every passing ridge fit, [retrying only the best](#retry10) and [taking the best ridge fit immediately](#ridge10) gave identical estimates and 95% intervals for all five parameters.
+
+We kept growth between 10 and 20 and total mortality positive. On each of the same 1,000 datasets, we kept the passing ordinary fit with the lowest negative log likelihood (NLL) from the [ten starts](bounded-starts.csv). At least one ordinary fit passed on **`r r10_last$ordinary` datasets**.
+
+When all ten ordinary fits failed, we tried the same ten starts with ridge correction. All ten ridge fits passed on `r sum(ar_fit$retry_attempts == 10)` datasets. Between one and nine passed on another `r sum(between(ar_fit$retry_attempts, 1, 9))`. We retried ordinary Laplace once from **each** passing ridge fit, even when the estimates were nearly identical. We ranked passing retries by ordinary NLL. If all retries failed, we kept the fit with the lowest passing corrected NLL. Dataset `r r10_failed$id` failed all 20 original attempts and lacked a starting point for a retry.
+
+```{r}
+#| label: tbl-allretry-decisions
+#| tbl-cap: "The retry count includes every extra ordinary fit attempted. Original, Retry kept and Ridge count the final selections. All four strategies returned estimates for the same 999 of 1,000 datasets."
+data.frame(strategy = c("Direct fallback", "Retry best", "Retry all", "Retry all + hauls"),
+           attempts = c(0, rt10_n, ar_n, nrow(ar_haul)),
+           original = r10_last$ordinary,
+           retry_kept = c(0, rt10_pass, sum(ar_fit$selected == "Retry"), nrow(ar_case))) |>
+  mutate(ridge_kept = r10_last$accepted - original - retry_kept,
+         pass = pcent((original + retry_kept + ridge_kept)/1000)) |>
+  gt() |> cols_label(strategy = "Strategy", attempts = "Retries", original = "Original",
+                     retry_kept = "Retry kept", ridge_kept = "Ridge", pass = "Pass") |>
+  fmt_number(columns = attempts, decimals = 0) |> cols_align("right", columns = -strategy) |>
+  tab_style(style = list(cell_fill(color = "#e4f4ef"), cell_text(weight = "bold")),
+            locations = cells_body(rows = 3)) |> sim_style()
+```
+
+**What if we also carry over the haul effects?** The main retry starts the 400 haul log weights at zero. In a separate run we started them at their fitted ridge values. Both versions re-estimate the weights. Carrying them over changed the selected fit on **one dataset**, described [below](#allretry-case). Growth coverage stayed at `r ar_g$covered[1]` of `r ar_g$n[1]` (`r pcent(ar_g$coverage[1])`) and mortality coverage at `r ar_z$covered[1]` of `r ar_z$n[1]` (`r pcent(ar_z$coverage[1])`).
+
+::: {.panel-tabset}
+
+### All passing fits
+
+**Five** uses the five ridge parameter estimates alone. The same numbers apply to direct fallback and the single retry from the best ridge fit. **+ hauls** also uses the estimated haul effects. Bias is average error, RMSE is root mean square error and coverage is the fraction of nominal 95% intervals containing the true value.
+
+```{r}
+#| label: tbl-allretry-all
+#| tbl-cap: "Accuracy on the same 999 passing datasets. Each selected fit supplies its own standard errors."
+sim_table(ar_all, "Start")
+```
+
+### Retried datasets
+
+These `r ar_ids` datasets had a passing ridge fit after all ten original ordinary fits failed. Each contributes one result per strategy, regardless of the number of retries.
+
+```{r}
+#| label: tbl-allretry-subset
+#| tbl-cap: "Accuracy among datasets eligible for retries, with five starting values alone or with the haul effects added."
+sim_table(ar_subset, "Start")
+```
+
+:::
+
+### Why did the haul effects matter on dataset `r ar_case$id`? {#allretry-case}
+
+The ten ridge starts led to two groups of estimates. Only the second group led to passing ordinary fits when we also carried over the haul effects. This explains why trying only the best ridge fit missed this result.
+
+```{r}
+#| label: tbl-allretry-case
+#| tbl-cap: "Dataset 478. Rank 1 has the lowest corrected NLL. Growth and mortality are the starting estimates, rounded to five decimals. The last column counts ordinary retries that passed with haul effects."
+ar_groups |>
+  transmute(ranks, growth = fmt(growth, 5), mortality = fmt(mortality, 5),
+            count = paste(count, "of", n)) |>
+  gt() |> cols_label(ranks = "Ridge ranks", growth = "Growth", mortality = "Mortality",
+                     count = "Passed") |> cols_align("right", columns = -ranks) |> sim_style()
+```
+
+The `r nrow(ar_ok)` passing ordinary fits were effectively tied. Their NLLs differed by at most `r sci(ar_span)`. Start `r ar_case$donor_start` won at full precision. Using that fit changed growth from `r fmt(ar_fit$g[ar_case$id], 4)` to `r fmt(ar_case$g, 4)` and mortality from `r fmt(ar_fit$z[ar_case$id], 4)` to `r fmt(ar_case$z, 4)`.
+
+**Practical conclusion.** For this example, going straight to the best passing ridge fit saves `r fmt(ar_n, 0)` ordinary retries and gives the same results as retrying from all five-parameter estimates. Adding the haul effects changed one estimate of growth, with little effect on overall accuracy. The 95% growth intervals still missed the truth in `r ar_g$n[1] - ar_g$covered[1]` cases.
+
+::: {.callout-note collapse="true"}
+## Convergence checks
+
+We matched each retry by seed, count hash and original start. Every retry from the best ridge fit reproduced the earlier five-parameter run at full precision. Of the `r fmt(ar_n, 0)` primary retries, the optimizer reported false convergence on `r fmt(sum(grepl("false convergence", ar_fixed$message)), 0)` and reached its evaluation limit on `r sum(grepl("evaluation limit", ar_fixed$message))`. Trial evaluations produced warnings on `r fmt(sum(ar_fixed$warnings > 0), 0)` attempts.
+
+The optimizer reported success on `r nrow(ar_zero)` retries across datasets `r paste(unique(ar_zero$id), collapse = ", ")`. All exceeded both the gradient and Hessian asymmetry limits. The smallest maximum absolute gradient was `r fmt(ar_close$gradient, 6)` on dataset `r ar_close$id`, above the 0.0001 limit.
+
+RTMB independently checked the `r nrow(ar_checks)` endpoints with optimizer success across both runs. The largest NLL difference was `r sci(max(ar_checks$nll_gap))`. Standard errors for passing retries agreed within `r sci(max(ar_checks$se_gap, na.rm = TRUE))`. Across the retained primary fits, the largest absolute gradient was `r sprintf("%.3e", max(ar_fit$gradient, na.rm = TRUE))` and the smallest Hessian eigenvalue was `r fmt(min(ar_fit$min_eigen, na.rm = TRUE), 3)`. See the [acceptance rules](#simulations).
+:::
+
+[All retries](allretry-attempts.csv) · [Selected fits](allretry-fits.csv) · [Retries with haul effects](allretry-haul.csv) · [Selections with haul effects](allretry-haul-fits.csv) · [Parameter results](allretry-metrics.csv) · [Paired changes](allretry-paired.csv) · [RTMB checks](allretry-checks.csv) · [Reproduce](#reproduce)

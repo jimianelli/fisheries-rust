@@ -2,9 +2,10 @@
 # moves the same input as the bounded run, leaving growth free thereafter.
 source("start_vectors.R")
 args <- commandArgs(trailingOnly = TRUE)
-stopifnot(length(args) <= 1, all(args %in% c("--positive", "--bounded", "--control", "--ridge10")))
+stopifnot(length(args) <= 1, all(args %in% c("--positive", "--bounded", "--control", "--ridge10", "--allretry")))
 ridge10 <- "--ridge10" %in% args
-bounded <- ridge10 || "--bounded" %in% args
+allretry <- "--allretry" %in% args
+bounded <- allretry || ridge10 || "--bounded" %in% args
 control <- "--control" %in% args
 positive <- bounded || control || "--positive" %in% args
 prefix <- if (ridge10) "ridge10" else if (bounded) "bounded" else if (control) "bounded-control" else

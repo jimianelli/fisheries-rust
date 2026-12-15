@@ -117,7 +117,7 @@ Rscript --vanilla check_multistart.R --ridge10
 
 ## One ordinary retry from the best of ten bounded ridge fits
 
-The last three steps of run_simulations.sh use the full-precision bounded.rds and ridge10.rds files in build/ and the previous ridge10-fits.csv decisions. To rerun just these steps after the ten-start studies, use the same thread limits as run_simulations.sh.
+The single-retry steps of run_simulations.sh use the full-precision bounded.rds and ridge10.rds files in build/ and the previous ridge10-fits.csv decisions. To rerun just these steps after the ten-start studies, use the same thread limits as run_simulations.sh.
 
 ```sh
 Rscript --vanilla retry10.R --bounded
@@ -130,3 +130,19 @@ Rscript --vanilla check_retry10.R --bounded
 - retry10-fits.csv records the main decision for every dataset. Ordinary and Corrected identify the original winners. Retry uses the ordinary retry and its own uncertainty if it passes. Failed means both sets of starts failed. The start field identifies the winning original start or the donor for a retry. Missing retry flags distinguish skipped cases from failed retries.
 - retry10-metrics.csv compares direct fallback (Ridge10), the five-parameter retry (Retry10) and the separate sensitivity (Retry10Haul). Accepted uses all datasets for convergence and each rule’s passing fits for accuracy. Retried restricts both rules to the same cases that required a ridge fit. retry10-paired.csv gives changes from direct fallback and paired Monte Carlo standard errors for both samples.
 - retry10-checks.csv compares the ordinary retry with RTMB at each endpoint where the optimizer returned code zero. Both engines use the same conditional modes. The gradient and Hessian checks still apply after a nominal optimizer success.
+
+## Ordinary retries from every passing bounded ridge fit
+
+After the single-retry comparison, run the final three commands of run_simulations.sh with the same thread limits.
+
+```sh
+Rscript --vanilla retry10.R --allretry
+Rscript --vanilla retry10_summary.R --allretry
+Rscript --vanilla check_retry10.R --allretry
+```
+
+- Keep the original ordinary winner whenever available. Otherwise, run one new ordinary fit from each passing ridge fit among the same ten starts. Retain all vectors, including near ties. Each attempt has a new ordinary objective, growth bounded to 10–20 and a positive mortality floor of 1e−8. The primary run starts the five parameters at their final full-precision ridge estimates and the haul log weights at zero. The separate haul run also initializes the 400 log weights from that ridge solution. Both re-estimate the weights.
+- Among passing ordinary retries, take the lowest final ordinary NLL. Exact ties favor the earlier original start. If every retry fails, retain the passing ridge fit with the lowest corrected NLL. The two objectives are ranked separately. If all 20 initial fits fail, retain that failure and skip retries.
+- allretry-attempts.csv and allretry-haul.csv log the primary and haul retries, respectively. Each row is identified by id and donor_start. donor_rank is the corrected NLL rank. nll_rank is the ordinary retry rank among passing retries for that dataset. The hexadecimal fields preserve both full-precision objectives. The primary rank-one donor attempts must reproduce the previous single-retry log exactly.
+- allretry-fits.csv and allretry-haul-fits.csv give one decision per dataset, including retry_attempts and retry_passes. The start column is the selected original vector or, for a winning retry, its ridge donor. Only an accepted retry has donor_start and donor_rank in the decision log. All estimates, diagnostics and standard errors come from the selected fit.
+- allretry-metrics.csv compares direct ridge fallback (Ridge10), one ordinary retry from the best ridge fit (Retry10), retries from every passing ridge fit (AllRetry) and the separate haul sensitivity (AllRetryHaul). Accepted uses all 1,000 datasets for convergence and passing fits for accuracy. Retried uses only datasets eligible for retries. allretry-paired.csv gives paired changes from Retry10 and their Monte Carlo standard errors. allretry-checks.csv compares each code-zero retry endpoint with RTMB, including standard errors for passing fits.

@@ -16,6 +16,8 @@ In [the original RTMB example](https://github.com/kaskr/RTMB/blob/b6a50132ab12d9
 
 **Did it help to retry ordinary Laplace from the best ridge fit?** [All `r rt10_n` retries failed the checks](#retry10). All `r nrow(rt10_old)` cases where a retry helped in the single-start study already had a successful ordinary fit among the ten bounded starts. Taking the ridge fit immediately gave the same results with less work.
 
+**What about the other passing ridge fits?** [Using all of them](#allretry) gave `r fmt(ar_n, 0)` ordinary retries on `r ar_ids` datasets. All failed when we passed along the five parameter estimates. Also carrying over the estimated haul effects gave `r nrow(ar_ok)` passing retries, all on [dataset `r ar_case$id`](#allretry-case). Overall growth coverage stayed at `r pcent(ar_g$coverage[1])`.
+
 **Practical conclusion.** Check the implied ages and survival against biological evidence even when the fit converges. With both limits and ten starts for each method, `r r10_final$n - r10_final$covered` of `r r10_final$n` nominal 95% growth intervals missed the true value, nearly twice the intended miss rate.
 
 ### How the same sizes can suggest different ages {#sizes}
