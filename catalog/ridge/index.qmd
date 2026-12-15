@@ -1,6 +1,6 @@
 ---
 title: "Ridge-corrected Laplace in RTMB and Rust"
-description: "Compare ordinary Laplace, ridge correction and using correction only after failure across 1,000 simulations. Explore growth profiles and RTMB versus Rust timings."
+description: "Compare ordinary Laplace, ridge correction, direct fallback and retrying before fallback across 1,000 simulations. Explore growth profiles and RTMB versus Rust timings."
 title-block-style: none
 lightbox: true
 format:
@@ -58,6 +58,7 @@ sci <- function(x) sprintf("%.2g", x)
 source("simulation.R")
 source("fallback.R")
 source("warm.R")
+source("sequence.R")
 med <- function(d, field) {
   v <- tapply(d[[field]], d$engine, median)
   unname(v[c("RTMB", "Rust")])
@@ -111,7 +112,7 @@ time_table <- function(tab, label) {
 
 # Ridge-corrected Laplace {#ridge .unlisted .unnumbered}
 
-Across 1,000 simulations, **using ridge correction only after failure** gave the highest convergence rate (`r pcent(hybrid$convergence)`) and less growth bias than always using the correction.
+Across 1,000 simulations, **retrying ordinary Laplace from ridge-corrected estimates** reduced growth bias from `r sprintf("%+.4f", retry_growth$bias[1])` to `r sprintf("%+.4f", retry_growth$bias[2])` compared with going straight to the corrected fit after failure. Both strategies converged on `r pcent(hybrid$convergence)` of datasets.
 
 In the original example, both engines estimated growth at **`r fmt(params$rust[1], 4)`** from 100 simulated hauls with a true growth rate of **15**. The corrected fit, convergence checks and standard errors took **`r fmt(checked[2])` ms in Rust** and **`r fmt(checked[1])` ms in RTMB**. The ordinary approximation led both optimizers to a ridge.
 
@@ -119,9 +120,11 @@ In the original example, both engines estimated growth at **`r fmt(params$rust[1
 
 ::: {.bridge-links}
 
-[Ordinary first](#fallback) [1,000 simulations](#simulations) [Corrected starting values](#warm-start) [Timing](#timing) [Growth profiles](#profiles) [Fit checks](#checks) [Why ridges form](#toy) [Run the comparison](#reproduce)
+[Retry before fallback](#retry) [Ordinary first](#fallback) [1,000 simulations](#simulations) [Corrected starting values](#warm-start) [Timing](#timing) [Growth profiles](#profiles) [Fit checks](#checks) [Why ridges form](#toy) [Run the comparison](#reproduce)
 
 :::
+
+{{< include _sequence.qmd >}}
 
 {{< include _fallback.qmd >}}
 
@@ -217,7 +220,7 @@ The [paired simulations](#simulations) show how the change in the approximation 
 [Download the R and Rust source](ridge-rust.tar.gz) and extract it into a new folder. Install stable Rust and R with RTMB, TMB, digest, jsonlite, dplyr, tidyr and purrr. From that folder, run either study independently.
 
 ```bash
-bash run_simulations.sh  # 1,000 datasets, fallback rule, corrected starts and RTMB checks
+bash run_simulations.sh  # 1,000 datasets, retries, fallback rules and RTMB checks
 bash run.sh              # original timings, toy example and growth profiles
 ```
 

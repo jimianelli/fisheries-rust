@@ -2,7 +2,7 @@
 options(warn = 2)
 suppressPackageStartupMessages({library(dplyr); library(tidyr); library(purrr)})
 source("simulation_fit.R")
-z95 <- qnorm(0.975)
+source("summary_helpers.R")
 all_fits <- bind_rows(read.csv("results/sim-fits.csv"), read.csv("results/sim-start.csv"))
 stopifnot(nrow(all_fits) == 4000, all(sort(unique(all_fits$id)) == 1:1000),
           identical(sort(unique(all_fits$start_factor)), c(1.1, 1.4)),
@@ -15,10 +15,6 @@ check_fits(all_fits)
 all_fits <- all_fits |>
   group_by(start_factor, id) |> mutate(both = all(passed)) |> ungroup()
 
-# Wilson limits reflect Monte Carlo uncertainty of each observed proportion.
-wilson <- function(p, n, sign) {
-  (p + z95^2/(2*n) + sign*z95*sqrt(p*(1-p)/n + z95^2/(4*n^2))) / (1 + z95^2/n)
-}
 convergence <- all_fits |>
   group_by(start_factor, method) |>
   summarise(attempts = n(), code_zero = sum(code == 0, na.rm = TRUE),
@@ -35,47 +31,12 @@ convergence <- all_fits |>
             .groups = "drop")
 stopifnot(with(convergence, all(attempts == accepted + failed_gradient + failed_other +
                                                   failed_error + failed_code)))
-# Bias and RMSE are on the five fitted scales. Also report the two SDs in
-# original units with monotone back-transformed intervals.
-long <- map_dfr(names(truth), function(k) {
-  all_fits |>
-    filter(passed) |>
-    transmute(start_factor, method, id, both, parameter = k, target = truth[[k]],
-              estimate = .data[[k]], se = .data[[paste0("se_", k)]],
-              covered = abs(estimate - target) <= z95 * se)
-})
-long <- bind_rows(long, long |>
-    filter(parameter %in% c("logsdrate", "logsdw")) |>
-    mutate(parameter = sub("^log", "", parameter),
-           estimate = exp(estimate), target = exp(target), se = NA_real_)) |>
-  mutate(err = estimate - target, sq = err^2)
+long <- fit_errors(all_fits)
 samples <- bind_rows(mutate(long, sample = "Accepted"),
                      filter(long, both) |> mutate(sample = "Both"))
-error_summary <- function(samples) samples |>
-  group_by(start_factor, sample, method, parameter, target) |>
-  summarise(n = n(), mean_estimate = mean(estimate), bias = mean(err), rmse = sqrt(mean(sq)),
-            bias_mcse = sd(err) / sqrt(n), rmse_mcse = sd(sq) / (2 * rmse * sqrt(n)),
-            median_error = median(err), median_abs_error = median(abs(err)),
-            covered = sum(covered), coverage = covered/n,
-            coverage_lo = wilson(coverage, n, -1), coverage_hi = wilson(coverage, n, 1),
-            .groups = "drop")
 metrics <- error_summary(samples) |>
   left_join(select(convergence, start_factor, method, attempts), by = c("start_factor", "method")) |>
   mutate(covering_per_attempt = if_else(sample == "Accepted", covered / attempts, NA_real_))
-# Monte Carlo SEs of paired changes use the within-pair covariance.
-paired_changes <- function(pairs, reference, alternative) pairs |>
-  transmute(start_factor, id, parameter, err, sq, covered,
-            method = case_when(method == reference ~ "ref", method == alternative ~ "alt")) |>
-  pivot_wider(names_from = method, values_from = c(err, sq, covered)) |>
-  group_by(start_factor, parameter) |>
-  summarise(n = n(), delta_bias = mean(err_alt - err_ref),
-            delta_bias_mcse = sd(err_alt - err_ref) / sqrt(n),
-            delta_rmse = sqrt(mean(sq_alt)) - sqrt(mean(sq_ref)),
-            delta_rmse_mcse = sd(sq_alt / (2*sqrt(mean(sq_alt))) -
-                                 sq_ref / (2*sqrt(mean(sq_ref)))) / sqrt(n),
-            delta_coverage = mean(covered_alt - covered_ref),
-            delta_coverage_mcse = sd(covered_alt - covered_ref) / sqrt(n),
-            .groups = "drop")
 delta <- paired_changes(filter(long, both), "Ordinary", "Corrected")
 stopifnot(nrow(convergence) == 4, nrow(metrics) == 56, nrow(delta) == 14,
           all(metrics$n > 1), all(is.finite(metrics$bias)), all(is.finite(metrics$rmse)),

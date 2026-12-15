@@ -1,6 +1,6 @@
 # Rebuild the matched comparison from the public logs only.
 options(warn = 2)
-suppressPackageStartupMessages({library(dplyr); library(purrr)})
+suppressPackageStartupMessages({library(dplyr); library(tidyr); library(purrr)})
 source("simulation_fit.R")
 source("check_fits.R")
 primary <- read.csv("results/sim-fits.csv") |> mutate(strategy = method)
@@ -76,3 +76,8 @@ print(conv, width = Inf)
 print(filter(metrics, parameter == "g"), width = Inf)
 write.csv(conv, "results/warm-convergence.csv", row.names = FALSE)
 write.csv(metrics, "results/warm-metrics.csv", row.names = FALSE)
+
+# Reuse the full pairing and start checks above for the three-step strategies.
+source("summary_helpers.R")
+source("sequence_summary.R")
+summarize_sequence(ordinary, corrected, fixed, modes)

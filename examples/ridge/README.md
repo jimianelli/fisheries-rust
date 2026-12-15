@@ -54,3 +54,17 @@ The simulation runner computes this rule in simulation_summary.R with fallback_s
 - fallback-fits.csv gives both pass flags, reasons, the choice and its diagnostics for every seed and count hash. The two underlying attempts are in sim-fits.csv. No method is selected for the rows marked Neither.
 - fallback-metrics.csv compares ordinary alone, corrected alone and the fallback rule. Accepted uses each strategy's passing fits. Convergence and covering_per_attempt use all 1,000 datasets. Matched compares the rule and corrected fits on identical datasets where the corrected fit passed. Rescued isolates the corrected estimates used after ordinary failure. Coverage uses the selected fit's 95% Wald interval, with the same fitted scales and transformations as sim-metrics.csv. It measures how often the intervals covered after selection, with no adjustment for switching methods.
 - fallback-paired.csv gives the rule minus corrected alone on the matched sample with paired Monte Carlo standard errors. The rule and ordinary alone agree by construction wherever ordinary passed. The same two extreme corrected fits remain in the rule's results.
+
+## Retry ordinary Laplace before using the corrected fit
+
+The simulation runner uses sequence_summary.R at the end of warm_summary.R. To rebuild the decisions and summaries from the existing Rust fits, place sim-fits.csv and warm-fits.csv in results/ and run `Rscript --vanilla warm_summary.R`. The scripts pair the fits by ID, seed and count hash and check each starting vector.
+
+1. Keep the ordinary fit from the original 1.4× start if it passed.
+2. Otherwise use the corrected estimates to start a fresh ordinary fit. Retry uses the five fixed effects and zero initial log weights. RetryHaul also initializes the 400 log weights at their fitted values. Each strategy gets one retry and solves for the random effects at every evaluation. A finite corrected endpoint may initialize a retry even if the corrected fit failed its checks. A missing vector makes the retry unavailable.
+3. If the retry fails, keep the corrected fit only if it passed. Count any remaining dataset as a failure. Use all estimates and standard errors from the same selected fit.
+
+The methods use the same convergence checks, interval definitions and summary_helpers.R calculations as the original study. The original warm-start analysis evaluated both retries on all datasets. This comparison uses a retry only after failure and ignores the repeated original start for the missing vector.
+
+- sequence-fits.csv has one decision per dataset for each strategy. The method column identifies the strategy. The selected column identifies the original ordinary fit, ordinary retry, corrected fit or failure. The reasons record each stage, with no retry result when the first fit passed or the corrected vector was unavailable.
+- sequence-metrics.csv compares Ordinary, Corrected, direct Fallback, Retry and RetryHaul. Accepted uses each strategy's passing fits for accuracy and all 1,000 attempts for convergence. ChangedRetry and ChangedRetryHaul restrict the comparison to datasets where a successful retry replaced a passing corrected estimate.
+- sequence-paired.csv reports each retry strategy minus direct Fallback on common passing datasets, including paired Monte Carlo standard errors. The comparison uses the selected model's Wald intervals with no adjustment for selecting a model.

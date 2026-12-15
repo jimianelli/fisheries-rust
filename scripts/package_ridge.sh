@@ -8,8 +8,8 @@ export COPYFILE_DISABLE=1
 tar -czf "$target/ridge-rust.tar.gz" README.md LICENSE .gitignore lib.rs spectral.rs toy.rs \
   run.sh build.sh reference.R backend.R toy.R fit.R benchmark.R profile.R profiles.R \
   run_simulations.sh simulate.rs simulation_fit.R simulations.R simulation_summary.R check_simulations.R \
-  check_fits.R fallback_summary.R warm_start.R warm_summary.R
+  check_fits.R summary_helpers.R fallback_summary.R warm_start.R warm_summary.R sequence_summary.R
 cp results/{fits,parameters,modes,checks,timings,derivatives,profiles,toy,toy-fit}.csv \
    results/sim-{fits,start,convergence,metrics,paired,checks}.csv \
-   results/fallback-{fits,metrics,paired}.csv \
+   results/{fallback,sequence}-{fits,metrics,paired}.csv \
    results/warm-{fits,convergence,metrics}.csv results/metrics.json "$target/"

@@ -21,9 +21,12 @@ rc_pair <- subset(read.csv("ridge/warm-metrics.csv"), sample == "BothFixed" & pa
 rc_pair <- rc_pair[match(c("Ordinary", "Fixed"), rc_pair$strategy), ]
 stopifnot(nrow(rc_pair) == 2, all(rc_pair$n == rc_starts$retained[rc_starts$strategy == "Fixed"]),
           length(unique(rc_pair$covered)) == 1)
-rc_policy <- subset(read.csv("ridge/fallback-metrics.csv"), sample == "Accepted" & parameter == "g")
-rc_policy <- rc_policy[match(c("Ordinary", "Corrected", "Fallback"), rc_policy$method), ]
-stopifnot(all(rc_policy$attempts == 1000), all(rc_policy$n == 1000 * rc_policy$convergence),
+rc_sequence <- read.csv("ridge/sequence-metrics.csv")
+rc_policy <- subset(rc_sequence, sample == "Accepted" & parameter == "g")
+rc_swaps <- subset(rc_sequence, sample == "ChangedRetry" & parameter == "g" & method == "Retry")
+rc_policy <- rc_policy[match(c("Ordinary", "Corrected", "Fallback", "Retry"), rc_policy$method), ]
+stopifnot(nrow(rc_swaps) == 1, rc_policy$n[3] == rc_policy$n[4],
+          all(rc_policy$attempts == 1000), all(rc_policy$n == 1000 * rc_policy$convergence),
           all(rc_policy$n[1:2] == rc_study$accepted[match(rc_policy$method[1:2], rc_study$method)]))
 rc_rows <- with(rc_policy, paste(sprintf(
   '<tr><th scope="row">%s</th><td>%.1f%%</td><td>%+.4f</td><td>%.4f</td><td>%.1f%%</td></tr>',
@@ -211,7 +214,7 @@ stopifnot(all(rc_study$attempts == 1000), length(rc_n) == 1L, all(rc_growth$n ==
         <p>On 80 shared test points, Rust evaluated the objective and all 1,032 derivatives 6.9× faster than RTMB. Compare the full fits and see why the female trawl selectivity peak is hard to estimate.</p>
       </div>
     </article>
-    <article id="ridge" class="project" data-category="methods" data-keywords="RTMB to Rust benchmark convergence bias RMSE interval coverage paired simulations ordinary first fallback hybrid uncorrected warm start corrected starting values haul effects retry ridge.correct RCTerm Laplace approximation growth random effects Poisson mixture fish size length distribution Kasper Kristensen">
+    <article id="ridge" class="project" data-category="methods" data-keywords="RTMB to Rust benchmark convergence bias RMSE interval coverage paired simulations ordinary first fallback hybrid retry before fallback three-step uncorrected warm start corrected starting values haul effects retry ridge.correct RCTerm Laplace approximation growth random effects Poisson mixture fish size length distribution Kasper Kristensen">
       <div class="project-about">
         <div class="project-title">
           <svg class="project-mark" viewBox="0 0 64 64" width="56" height="56" aria-hidden="true" focusable="false">
@@ -223,6 +226,7 @@ stopifnot(all(rc_study$attempts == 1000), length(rc_n) == 1L, all(rc_growth$n ==
         <ul class="stack-tags" aria-label="Ridge correction implementation"><li>RTMB reference</li><li>Native Rust</li></ul>
         <p>Across 1,000 simulations, ridge correction raised convergence from `r rc_rate["Ordinary"]` to `r rc_rate["Corrected"]`. On the `r rc_n` datasets where both methods passed, growth coverage fell from `r rc_cov["Ordinary"]` to `r rc_cov["Corrected"]`. Rust ran the original corrected fit with standard errors `r ridge_ratio`× faster than RTMB.</p>
         <div class="project-links">
+          <a href="./ridge/index.html#retry">Retry before fallback</a>
           <a href="./ridge/index.html#fallback">Ordinary first</a>
           <a href="./ridge/index.html#warm-start">Corrected starting values</a>
           <a href="./ridge/index.html#simulations">1,000 simulations</a>
@@ -233,8 +237,8 @@ stopifnot(all(rc_study$attempts == 1000), length(rc_n) == 1L, all(rc_growth$n ==
         </div>
       </div>
       <div class="project-evidence">
-        <h3>Use ridge correction when ordinary Laplace fails</h3>
-        <p>This fallback gave estimates for `r rc_policy$n[3]` of 1,000 datasets. It reduced growth bias relative to always correcting, but the 95% intervals still missed the true growth rate about twice as often as expected.</p>
+        <h3>Does a second ordinary fit help?</h3>
+        <p>After an ordinary failure, either use the corrected fit directly (Fallback) or try ordinary Laplace again from the corrected estimates first (Retry). Both returned `r rc_policy$n[4]` fits. The `r rc_swaps$n` successful retries lowered growth bias and gave `r rc_policy$covered[4] - rc_policy$covered[3]` more intervals that covered the true growth rate.</p>
         <p class="mt-2"><strong>Growth results among passing fits</strong></p>
         <table class="ridge-results" aria-label="Convergence in 1,000 simulations and growth results among passing fits">
           <thead><tr><th scope="col">Strategy</th><th scope="col">Pass</th><th scope="col">Bias</th><th scope="col">RMSE</th><th scope="col">Coverage</th></tr></thead>

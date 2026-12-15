@@ -46,7 +46,7 @@ stopifnot(abs(mean(change) - effect_g$delta_coverage) < 1e-9,
           all(choices$selected[extreme$id] == "Corrected"))
 extreme_share <- sum((choices$g[extreme$id] - 15)^2) / sum((kept$g - 15)^2)
 
-coverage_change_plot <- function(delta) {
+coverage_change_plot <- function(delta, breaks = seq(0, 15, 3), gap = 0.3) {
   points <- delta |>
     mutate(y = 6 - match(parameter, names(labels)), gain = 100 * delta_coverage,
            margin = qnorm(.975) * 100 * delta_coverage_mcse)
@@ -55,10 +55,10 @@ coverage_change_plot <- function(delta) {
     geom_segment(aes(x = gain - margin, xend = gain + margin, yend = y),
                  colour = "#358085", linewidth = 1.1) +
     geom_point(size = 3.3, colour = "#123e52") +
-    geom_text(aes(x = gain + margin + 0.3, label = sprintf("%+.1f", gain)),
+    geom_text(aes(x = gain + margin + gap, label = sprintf("%+.1f", gain)),
               hjust = 0, colour = "#123e52", fontface = "bold", size = 3.7) +
     scale_y_continuous(breaks = 5:1, labels = unname(labels), limits = c(0.55, 5.45)) +
-    scale_x_continuous(breaks = seq(0, 15, 3), expand = expansion(mult = c(.04, .14))) +
+    scale_x_continuous(breaks = breaks, expand = expansion(mult = c(.04, .14))) +
     labs(x = "Change in coverage (percentage points)", y = NULL) + ridge_theme() +
     theme(panel.grid.major.y = element_blank(),
           panel.grid.major.x = element_line(colour = "#dce7ea", linewidth = .35))

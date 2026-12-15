@@ -1,0 +1,69 @@
+## Retry ordinary Laplace before accepting the corrected fit {#retry}
+
+**Retrying improved the estimates slightly.** The retry and the [direct fallback](#fallback) returned fits for the same **`r hybrid$n` of 1,000 datasets**. Retrying reduced absolute bias and root mean square error (RMSE) for all five parameters. The 95% growth intervals contained the true value in `r retry_growth$covered[2]` cases, up from `r retry_growth$covered[1]`.
+
+1. Keep the **`r sum(retry_fits$selected == "Ordinary")`** ordinary fits that passed the original checks.
+2. For each failure, fit the ridge-corrected model and use its five estimates to start a fresh ordinary fit. Keep the **`r n_replaced`** successful retries.
+3. If the retry fails, use the corrected fit when it passed. This supplied **`r sum(retry_fits$selected == "Corrected")`** results. The remaining **`r sum(!retry_fits$passed)`** datasets count as failures.
+
+**Fallback** accepts the corrected fit immediately after an ordinary failure. **Retry** adds the second ordinary attempt. Both strategies use the estimates and standard errors of the selected fit.
+
+::: {.panel-tabset}
+
+### All passing fits
+
+Bias is the mean estimate minus the true value. Coverage is the fraction of 95% intervals containing that value. Both strategies passed on **`r hybrid$n` datasets**, so the comparison uses identical observations.
+
+```{r}
+#| label: tbl-retry-all
+#| tbl-cap: "Direct fallback and retry before fallback. Both strategies passed the convergence checks on 98.6% of the 1,000 datasets."
+sim_table(retry_all, "Strategy")
+```
+
+### Successful retries
+
+On the **`r n_replaced` datasets** where the retry replaced a corrected fit, growth RMSE fell from `r fmt(changed_growth$rmse[1], 4)` to `r fmt(changed_growth$rmse[2], 4)`. The number of growth intervals containing 15 rose from `r changed_growth$covered[1]` to `r changed_growth$covered[2]`. This subset isolates the cases where the extra attempt changed the result.
+
+```{r}
+#| label: tbl-retry-changed
+#| tbl-cap: "Corrected estimates and the successful ordinary retries that replaced them."
+sim_table(retry_changed, "Strategy")
+```
+
+### Carry over haul effects
+
+The main retry starts the 400 haul effects at zero. **Retry + haul** also starts them at their corrected estimates and re-estimates them under ordinary Laplace. This separate test kept `r n_haul` retries and `r sum(haul_fits$selected == "Corrected")` corrected fits, with the same `r hybrid$n` successes overall.
+
+```{r}
+#| label: tbl-retry-haul
+#| tbl-cap: "Two ways to initialize the ordinary retry, both with ridge correction as the last step."
+sim_table(retry_haul, "Strategy")
+```
+
+:::
+
+### How much did the intervals improve?
+
+Growth coverage rose by **`r fmt(100 * retry_gain$delta_coverage, 2)` percentage points** (paired Monte Carlo SE `r fmt(100 * retry_gain$delta_coverage_mcse, 2)`). Coverage for mortality and the log size SD per age fell slightly. The largest gain was for variation in haul log weights, where coverage still reached only `r pcent(retry_all$coverage[retry_all$method == "Retry" & retry_all$parameter == "logsdw"])`.
+
+```{r}
+#| label: fig-retry-change
+#| fig-width: 8
+#| fig-height: 3.7
+#| fig-dpi: 160
+#| fig-alt: "Retrying increased coverage by 0.6 percentage points for growth, 0.7 for mean log weight and 2.3 for log SD of log weights. Mortality and log size SD per age lost 0.1 and 0.3 points."
+#| fig-cap: "Retry minus direct fallback on the same passing datasets. Horizontal bars show approximate 95% limits for simulation uncertainty from paired differences. The dashed line marks zero change."
+coverage_change_plot(retry_delta, breaks = -1:3, gap = .08)
+```
+
+**What this means in practice.** The extra attempt helped when it replaced a corrected estimate. It left the same `r sum(!retry_fits$passed)` failures and the same [two extreme growth estimates](#extreme-growth), which accounted for `r pcent(retry_share)` of squared growth error. Even after retrying, the growth intervals missed the true value about twice as often as the 95% label suggests.
+
+::: {.callout-note collapse="true"}
+## Which attempts counted?
+
+We used the original 1.4× starting vector, matched the Rust fits by ID, seed and count hash, and applied the [same numerical checks](#simulations) at every step. Only the `r sum(!base_fit$passed)` original failures qualified for a retry. Of those, `r sum(retry_fits$retry_start == "Passed")` had a passing corrected fit. Another `r sum(retry_fits$retry_start == "Finite endpoint")` supplied finite starting values from a failed corrected fit. All of those retries failed. Dataset `r retry_fits$id[retry_fits$retry_start == "Unavailable"]` lacked a finite starting vector and counted as a failure.
+
+For the selected fits the maximum absolute fixed-effect gradient was `r sprintf("%.3e", max(retry_fits$gradient[retry_fits$passed]))` and the minimum Hessian eigenvalue was `r fmt(min(retry_fits$min_eigen[retry_fits$passed]), 3)`. The 95% intervals use the selected model’s uncertainty estimates without adjustment for the selection step.
+:::
+
+[Decisions and estimates](sequence-fits.csv) · [Parameter results](sequence-metrics.csv) · [Paired changes and uncertainty](sequence-paired.csv) · [Retry attempts](warm-fits.csv) · [Reproduce the study](#reproduce)
