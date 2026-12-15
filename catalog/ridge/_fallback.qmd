@@ -1,0 +1,86 @@
+## Ordinary first, ridge correction if it fails {#fallback}
+
+**Try ordinary Laplace first.** In these simulations, keeping its successful fits and using ridge correction for failures gave estimates on **`r hybrid$n` of 1,000 datasets**. Compared with always using ridge correction, the rule produced `r hybrid$n - main$accepted[2]` more fits and brought the estimates closer to the truth on average. The reported 95% intervals still missed the true growth rate about twice as often as expected.
+
+The rule kept `r main$accepted[1]` ordinary fits. Of the `r 1000 - main$accepted[1]` ordinary failures, the corrected model passed on `r rescued_n`. Both failed on `r 1000 - hybrid$n`. Each dataset contributed one complete fit, including its own standard errors, or counted as a failure.
+
+```{r}
+#| label: tbl-fallback-growth
+#| tbl-cap: "Growth per age, with a true value of 15. Convergence uses all 1,000 datasets. Bias, RMSE and coverage use each strategy’s passing fits."
+rule_growth |>
+  transmute(method, convergence = pcent(convergence), bias = sprintf("%+.4f", bias),
+            rmse = sprintf("%.4f", rmse), coverage = pcent(coverage)) |>
+  gt() |> cols_label(method = "Strategy", convergence = "Converged", bias = "Bias",
+                     rmse = "RMSE", coverage = "Coverage") |>
+  cols_align("right", columns = c(convergence, bias, rmse, coverage)) |>
+  tab_style(style = list(cell_fill(color = "#e4f4ef"), cell_text(weight = "bold")),
+            locations = cells_body(rows = method == "Fallback")) |> sim_style()
+```
+
+**Fallback** means ordinary first. Across all 1,000 datasets this rule returned **`r hybrid$covered` intervals containing 15**, compared with `r growth$covered[2]` for correction alone and `r growth$covered[1]` for ordinary alone. Ordinary Laplace had the smallest growth errors among its successes. It supplied estimates for only about a third of the datasets.
+
+### What changed on the same datasets?
+
+On the `r shared_growth$n[1]` datasets where the corrected model passed, the fallback rule used the ordinary results `r common` times. It kept the corrected results on the remaining `r rescued_n`. Growth coverage rose from **`r pcent(shared_growth$coverage[1])` to `r pcent(shared_growth$coverage[2])`**. Switching to the ordinary fit gained `r sum(change == 1)` intervals that covered the truth and lost `r sum(change == -1)`, for a net gain of `r sum(change)` (`r fmt(100 * effect_g$delta_coverage, 2)` percentage points).
+
+```{r}
+#| label: fig-fallback-change
+#| fig-width: 8
+#| fig-height: 3.7
+#| fig-dpi: 160
+#| fig-alt: "On 984 shared datasets the gain in coverage ranged from 0.2 percentage points for mortality to 11.9 for the log SD of log weights. Growth gained 3.6 points."
+#| fig-cap: "Coverage with the fallback rule minus coverage with correction alone. The dashed line marks no change. Bars show approximate 95% limits for simulation uncertainty, using the paired differences for each dataset."
+coverage_change_plot(rule_delta)
+```
+
+The largest gain was for the variability of haul log weights. Even with that gain, the fallback intervals covered the true log standard deviation in only **`r pcent(low_coverage$coverage)`** of passing fits. The small change for mortality falls within simulation uncertainty.
+
+### Bias, RMSE and 95% coverage
+
+Bias is the average estimate minus the true value. Root mean square error (RMSE) gives more weight to large errors. Coverage measures how often the selected fit’s 95% interval contained the true value. The intervals use the selected model’s uncertainty estimates without an adjustment for switching models.
+
+::: {.panel-tabset}
+
+#### All passing fits
+
+The three strategies contributed **`r rule_growth$n[1]` ordinary, `r rule_growth$n[2]` corrected and `r hybrid$n` fallback fits**. Every successful ordinary fit also appears in the fallback results.
+
+```{r}
+#| label: tbl-fallback-accepted
+#| tbl-cap: "Performance on the datasets where each strategy returned a fit."
+sim_table(rule_all, "Strategy")
+```
+
+#### Matched comparison
+
+On these **`r shared_growth$n[1]` shared datasets**, the fallback rule had smaller absolute bias and lower RMSE than correction alone for all five parameters. The two additional ordinary successes fall outside this comparison.
+
+```{r}
+#| label: tbl-fallback-matched
+#| tbl-cap: "Correction alone and the fallback rule on identical datasets."
+sim_table(rule_shared, "Strategy")
+```
+
+#### After ordinary failure
+
+These **`r rescued_n` corrected fits** supplied the estimates when ordinary Laplace failed. Their growth intervals included 15 in `r rule_rescue$covered[1]` cases.
+
+```{r}
+#| label: tbl-fallback-rescued
+#| tbl-cap: "Corrected estimates used after an ordinary failure."
+sim_table(rule_rescue, "Strategy") |> cols_hide(columns = method)
+```
+
+:::
+
+**Why growth RMSE changed little.** The same [two extreme corrected estimates](#extreme-growth) supplied `r pcent(extreme_share)` of the fallback rule’s squared growth error. Ordinary Laplace failed on both datasets. One selected fit even estimated negative mortality. A successful numerical fit still needs a check for biological plausibility.
+
+::: {.callout-note collapse="true"}
+## How we selected the estimates
+
+We paired the original Rust fits by seed and count hash. Both methods began at 1.4 times the generating values on the fitted scale. We selected solely by the [original convergence checks](#simulations), before comparing estimates with the truth. The [corrected starting values](#warm-start) are a separate experiment.
+
+The largest absolute fixed-effect gradient among selected fits was `r sprintf("%.3e", max(kept$gradient))`, the largest inner gradient was `r sci(max(kept$inner_gradient))` and the smallest fixed-effect Hessian eigenvalue was `r fmt(min(kept$min_eigen), 3)`. All `r sum(!choices$passed)` datasets where both methods failed count toward the 1,000 attempts. These results apply to this sampling design and generating model.
+:::
+
+[One decision per dataset](fallback-fits.csv) · [Parameter results](fallback-metrics.csv) · [Paired changes and uncertainty](fallback-paired.csv) · [Original fits](sim-fits.csv) · [Source and reproduction](#reproduce)

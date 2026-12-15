@@ -21,6 +21,13 @@ rc_pair <- subset(read.csv("ridge/warm-metrics.csv"), sample == "BothFixed" & pa
 rc_pair <- rc_pair[match(c("Ordinary", "Fixed"), rc_pair$strategy), ]
 stopifnot(nrow(rc_pair) == 2, all(rc_pair$n == rc_starts$retained[rc_starts$strategy == "Fixed"]),
           length(unique(rc_pair$covered)) == 1)
+rc_policy <- subset(read.csv("ridge/fallback-metrics.csv"), sample == "Accepted" & parameter == "g")
+rc_policy <- rc_policy[match(c("Ordinary", "Corrected", "Fallback"), rc_policy$method), ]
+stopifnot(all(rc_policy$attempts == 1000), all(rc_policy$n == 1000 * rc_policy$convergence),
+          all(rc_policy$n[1:2] == rc_study$accepted[match(rc_policy$method[1:2], rc_study$method)]))
+rc_rows <- with(rc_policy, paste(sprintf(
+  '<tr><th scope="row">%s</th><td>%.1f%%</td><td>%+.4f</td><td>%.4f</td><td>%.1f%%</td></tr>',
+  method, 100*convergence, bias, rmse, 100*coverage), collapse = ""))
 rc_n <- unique(rc_study$both_passed)
 rc_growth <- subset(read.csv("ridge/sim-metrics.csv"), start_factor == 1.4 & sample == "Both" & parameter == "g")
 rc_cov <- setNames(sprintf("%.1f%%", rc_growth$coverage * 100), rc_growth$method)
@@ -28,6 +35,19 @@ stopifnot(all(rc_study$attempts == 1000), length(rc_n) == 1L, all(rc_growth$n ==
 ```
 
 ```{=html}
+<style>
+#ridge .project-evidence {min-width: 0;}
+#ridge .ridge-results {width: 100%; margin: .25rem 0 .65rem; font-size: .87rem; font-variant-numeric: tabular-nums;}
+#ridge .ridge-results :is(td,th) {padding: .25rem .1rem; text-align: right; border-bottom: 1px solid #cfdee5;}
+#ridge .ridge-results th:first-child {text-align: left;}
+#ridge .ridge-results tbody tr:last-child {background: #daeee9; color: #123e45; font-weight: 700;}
+#ridge summary {font-weight: 600; color: #065e68; font-size: .93rem; cursor: pointer;}
+@media (max-width: 880px) { #ridge.project {grid-template-columns: 1fr;} }
+@media (max-width: 440px) {
+  #ridge .ridge-results {font-size: clamp(.68rem, 3.15vw, .84rem);}
+  #ridge .project-evidence {padding: .7rem .5rem;}
+}
+</style>
 <div class="catalog" aria-labelledby="catalog-heading">
   <header class="catalog-intro">
     <p class="eyebrow">Open science · Project catalog</p>
@@ -191,7 +211,7 @@ stopifnot(all(rc_study$attempts == 1000), length(rc_n) == 1L, all(rc_growth$n ==
         <p>On 80 shared test points, Rust evaluated the objective and all 1,032 derivatives 6.9× faster than RTMB. Compare the full fits and see why the female trawl selectivity peak is hard to estimate.</p>
       </div>
     </article>
-    <article id="ridge" class="project" data-category="methods" data-keywords="RTMB to Rust benchmark convergence bias RMSE interval coverage paired simulations warm start corrected starting values haul effects retry ridge.correct RCTerm Laplace approximation growth random effects Poisson mixture fish size length distribution Kasper Kristensen">
+    <article id="ridge" class="project" data-category="methods" data-keywords="RTMB to Rust benchmark convergence bias RMSE interval coverage paired simulations ordinary first fallback hybrid uncorrected warm start corrected starting values haul effects retry ridge.correct RCTerm Laplace approximation growth random effects Poisson mixture fish size length distribution Kasper Kristensen">
       <div class="project-about">
         <div class="project-title">
           <svg class="project-mark" viewBox="0 0 64 64" width="56" height="56" aria-hidden="true" focusable="false">
@@ -201,8 +221,9 @@ stopifnot(all(rc_study$attempts == 1000), length(rc_n) == 1L, all(rc_growth$n ==
           <div><p class="eyebrow">Fish size · RTMB → Rust</p><h2>Ridge-corrected Laplace</h2></div>
         </div>
         <ul class="stack-tags" aria-label="Ridge correction implementation"><li>RTMB reference</li><li>Native Rust</li></ul>
-        <p>Across 1,000 simulations, ridge correction raised convergence from `r rc_rate["Ordinary"]` to `r rc_rate["Corrected"]`. On `r rc_n` shared fits, growth coverage fell from `r rc_cov["Ordinary"]` to `r rc_cov["Corrected"]`. Rust ran the original corrected fit with standard errors `r ridge_ratio`× faster than RTMB.</p>
+        <p>Across 1,000 simulations, ridge correction raised convergence from `r rc_rate["Ordinary"]` to `r rc_rate["Corrected"]`. On the `r rc_n` datasets where both methods passed, growth coverage fell from `r rc_cov["Ordinary"]` to `r rc_cov["Corrected"]`. Rust ran the original corrected fit with standard errors `r ridge_ratio`× faster than RTMB.</p>
         <div class="project-links">
+          <a href="./ridge/index.html#fallback">Ordinary first</a>
           <a href="./ridge/index.html#warm-start">Corrected starting values</a>
           <a href="./ridge/index.html#simulations">1,000 simulations</a>
           <a href="./ridge/index.html">Fish-size example</a>
@@ -212,9 +233,17 @@ stopifnot(all(rc_study$attempts == 1000), length(rc_n) == 1L, all(rc_growth$n ==
         </div>
       </div>
       <div class="project-evidence">
-        <h3>Starting ordinary Laplace at corrected estimates</h3>
+        <h3>Use ridge correction when ordinary Laplace fails</h3>
+        <p>This fallback gave estimates for `r rc_policy$n[3]` of 1,000 datasets. It reduced growth bias relative to always correcting, but the 95% intervals still missed the true growth rate about twice as often as expected.</p>
+        <p class="mt-2"><strong>Growth results among passing fits</strong></p>
+        <table class="ridge-results" aria-label="Convergence in 1,000 simulations and growth results among passing fits">
+          <thead><tr><th scope="col">Strategy</th><th scope="col">Pass</th><th scope="col">Bias</th><th scope="col">RMSE</th><th scope="col">Coverage</th></tr></thead>
+          <tbody>`r rc_rows`</tbody>
+        </table>
+        <details><summary>Starting at corrected estimates</summary>
         <p>Convergence rose from `r rc_rate["Ordinary"]` to `r rc_warm["Fixed"]` with the five estimates and to `r rc_warm["Modes"]` with haul effects too.</p>
         <p>On `r rc_pair$n[1]` shared fits, the five estimates moved growth bias from `r sprintf("%+.5f", rc_pair$bias[1])` to `r sprintf("%+.5f", rc_pair$bias[2])` and RMSE from `r sprintf("%.5f", rc_pair$rmse[1])` to `r sprintf("%.5f", rc_pair$rmse[2])`. Both starts gave `r sprintf("%.1f%%", 100 * rc_pair$coverage[1])` coverage.</p>
+        </details>
       </div>
     </article>
   </div>

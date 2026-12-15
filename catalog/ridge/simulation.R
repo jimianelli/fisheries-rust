@@ -28,6 +28,8 @@ paired_growth <- filter(joint, parameter == "g")
 alt_growth <- filter(closer, parameter == "g")
 gain <- filter(paired, start_factor == 1.4, parameter == "g")
 main_trials <- filter(trials, start_factor == 1.4)
+base_fit <- filter(main_trials, method == "Ordinary") |> arrange(id)
+donor_fit <- filter(main_trials, method == "Corrected") |> arrange(id)
 pass_ids <- main_trials |> filter(passed) |> count(id) |> filter(n == 2) |> pull(id)
 stopifnot(length(pass_ids) == common, all(joint$n == common), all(growth$n == main$accepted),
           identical(main$method, methods), all(main$failed_other == 0),
@@ -55,16 +57,17 @@ sim_style <- function(tbl) {
   tbl |> tab_options(table.width = pct(100), table.font.size = px(15),
                      data_row.padding = px(5), column_labels.font.weight = "bold")
 }
-sim_table <- function(x) {
+sim_table <- function(x, heading = "Laplace") {
+  shaded <- which(x$parameter %in% names(labels)[c(1, 3, 5)])
   x |>
-    mutate(parameter = if_else(method == "Ordinary", unname(labels[parameter]), ""),
+    mutate(parameter = if_else(duplicated(parameter), "", unname(labels[parameter])),
            coverage = pcent(coverage), bias = sprintf("%+.4f", bias),
            rmse = sprintf("%.4f", rmse)) |>
     select(parameter, method, bias, rmse, coverage) |>
-    gt() |> cols_label(parameter = "Parameter", method = "Laplace", bias = "Bias",
+    gt() |> cols_label(parameter = "Parameter", method = heading, bias = "Bias",
                        rmse = "RMSE", coverage = "Coverage") |>
     cols_align("right", columns = c(bias, rmse, coverage)) |>
-    tab_style(style = cell_fill(color = "#e9f3f4"), locations = cells_body(rows = c(1,2,5,6,9,10))) |>
+    tab_style(style = cell_fill(color = "#e9f3f4"), locations = cells_body(rows = shaded)) |>
     sim_style()
 }
 coverage_plot <- function(x) {

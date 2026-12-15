@@ -5,8 +5,6 @@ start_metrics <- read.csv("warm-metrics.csv")
 start_labels <- c(Ordinary = "Original", Fixed = "Fixed only", Modes = "Fixed + haul",
                   Corrected = "Corrected fit", RetryFixed = "Retry fixed", RetryModes = "Retry both")
 start_order <- names(start_labels)[1:4]
-base_fit <- filter(main_trials, method == "Ordinary") |> arrange(id)
-donor_fit <- filter(main_trials, method == "Corrected") |> arrange(id)
 refit_fixed <- filter(refits, strategy == "Fixed") |> arrange(id)
 refit_modes <- filter(refits, strategy == "Modes") |> arrange(id)
 fixed_result <- filter(starts, strategy == "Fixed")

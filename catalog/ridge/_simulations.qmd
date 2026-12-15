@@ -68,7 +68,7 @@ sim_table(closer)
 
 :::
 
-### Why two fits matter for growth
+### Why two fits matter for growth {#extreme-growth}
 
 Two corrected fits passed the local numerical checks yet accounted for **`r pcent(sum(extreme$share))` of the squared growth error** among the `r growth$n[2]` passing fits. Their growth estimates were `r fmt(extreme$g[1], 2)` and `r fmt(extreme$g[2], 2)`. The first also estimated biologically implausible negative mortality (`r fmt(extreme$z[1], 3)`). The vignette leaves mortality unconstrained.
 

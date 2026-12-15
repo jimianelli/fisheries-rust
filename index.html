@@ -2633,6 +2633,19 @@ opacity: .56;
 </header>
 
 
+<style>
+#ridge .project-evidence {min-width: 0;}
+#ridge .ridge-results {width: 100%; margin: .25rem 0 .65rem; font-size: .87rem; font-variant-numeric: tabular-nums;}
+#ridge .ridge-results :is(td,th) {padding: .25rem .1rem; text-align: right; border-bottom: 1px solid #cfdee5;}
+#ridge .ridge-results th:first-child {text-align: left;}
+#ridge .ridge-results tbody tr:last-child {background: #daeee9; color: #123e45; font-weight: 700;}
+#ridge summary {font-weight: 600; color: #065e68; font-size: .93rem; cursor: pointer;}
+@media (max-width: 880px) { #ridge.project {grid-template-columns: 1fr;} }
+@media (max-width: 440px) {
+#ridge .ridge-results {font-size: clamp(.68rem, 3.15vw, .84rem);}
+#ridge .project-evidence {padding: .7rem .5rem;}
+}
+</style>
 <div class="catalog" aria-labelledby="catalog-heading">
   <header class="catalog-intro">
     <p class="eyebrow">Open science · Project catalog</p>
@@ -2796,7 +2809,7 @@ opacity: .56;
         <p>On 80 shared test points, Rust evaluated the objective and all 1,032 derivatives 6.9× faster than RTMB. Compare the full fits and see why the female trawl selectivity peak is hard to estimate.</p>
       </div>
     </article>
-    <article id="ridge" class="project" data-category="methods" data-keywords="RTMB to Rust benchmark convergence bias RMSE interval coverage paired simulations warm start corrected starting values haul effects retry ridge.correct RCTerm Laplace approximation growth random effects Poisson mixture fish size length distribution Kasper Kristensen">
+    <article id="ridge" class="project" data-category="methods" data-keywords="RTMB to Rust benchmark convergence bias RMSE interval coverage paired simulations ordinary first fallback hybrid uncorrected warm start corrected starting values haul effects retry ridge.correct RCTerm Laplace approximation growth random effects Poisson mixture fish size length distribution Kasper Kristensen">
       <div class="project-about">
         <div class="project-title">
           <svg class="project-mark" viewbox="0 0 64 64" width="56" height="56" aria-hidden="true" focusable="false">
@@ -2806,8 +2819,9 @@ opacity: .56;
           <div><p class="eyebrow">Fish size · RTMB → Rust</p><h2 class="anchored">Ridge-corrected Laplace</h2></div>
         </div>
         <ul class="stack-tags" aria-label="Ridge correction implementation"><li>RTMB reference</li><li>Native Rust</li></ul>
-        <p>Across 1,000 simulations, ridge correction raised convergence from 33.7% to 98.4%. On 335 shared fits, growth coverage fell from 97.0% to 86.6%. Rust ran the original corrected fit with standard errors 22.7× faster than RTMB.</p>
+        <p>Across 1,000 simulations, ridge correction raised convergence from 33.7% to 98.4%. On the 335 datasets where both methods passed, growth coverage fell from 97.0% to 86.6%. Rust ran the original corrected fit with standard errors 22.7× faster than RTMB.</p>
         <div class="project-links">
+          <a href="./ridge/index.html#fallback">Ordinary first</a>
           <a href="./ridge/index.html#warm-start">Corrected starting values</a>
           <a href="./ridge/index.html#simulations">1,000 simulations</a>
           <a href="./ridge/index.html">Fish-size example</a>
@@ -2817,9 +2831,49 @@ opacity: .56;
         </div>
       </div>
       <div class="project-evidence">
-        <h3 class="anchored">Starting ordinary Laplace at corrected estimates</h3>
+        <h3 class="anchored">Use ridge correction when ordinary Laplace fails</h3>
+        <p>This fallback gave estimates for 986 of 1,000 datasets. It reduced growth bias relative to always correcting, but the 95% intervals still missed the true growth rate about twice as often as expected.</p>
+        <p class="mt-2"><strong>Growth results among passing fits</strong></p>
+        
+<table class="ridge-results caption-top table" aria-label="Convergence in 1,000 simulations and growth results among passing fits">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th" scope="col">Strategy</th>
+<th data-quarto-table-cell-role="th" scope="col">Pass</th>
+<th data-quarto-table-cell-role="th" scope="col">Bias</th>
+<th data-quarto-table-cell-role="th" scope="col">RMSE</th>
+<th data-quarto-table-cell-role="th" scope="col">Coverage</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<th data-quarto-table-cell-role="th" scope="row">Ordinary</th>
+<td>33.7%</td>
+<td>+0.0038</td>
+<td>0.0886</td>
+<td>97.0%</td>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th" scope="row">Corrected</th>
+<td>98.4%</td>
+<td>+0.0658</td>
+<td>0.2086</td>
+<td>85.9%</td>
+</tr>
+<tr class="odd">
+<th data-quarto-table-cell-role="th" scope="row">Fallback</th>
+<td>98.6%</td>
+<td>+0.0422</td>
+<td>0.2034</td>
+<td>89.5%</td>
+</tr>
+</tbody>
+</table>
+
+        <details><summary>Starting at corrected estimates</summary>
         <p>Convergence rose from 33.7% to 35.0% with the five estimates and to 37.3% with haul effects too.</p>
         <p>On 275 shared fits, the five estimates moved growth bias from +0.00033 to +0.00020 and RMSE from 0.08803 to 0.08796. Both starts gave 96.7% coverage.</p>
+        </details>
       </div>
     </article>
   </div>
