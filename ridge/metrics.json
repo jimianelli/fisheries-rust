@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-15",
+  "R": "R version 4.6.2 (2026-10-29)",
+  "platform": "aarch64-apple-darwin23",
+  "RTMB": "3.0",
+  "TMB": "1.9.27",
+  "compiler": "rustc 1.94.0 (4a4ef493e 2026-03-02)",
+  "cpu": "Apple M4 Max",
+  "data_sha256": "e6f7f2792abfc08a4548a4dea027bf4a3852df4ce2acaf356b6bffee2390a4a2",
+  "fish": 2658,
+  "occupied": 1093,
+  "max_count": 30,
+  "mode_gap": 1.19904086659517e-14,
+  "hessian_gap": 9.84952066573896e-08
+}

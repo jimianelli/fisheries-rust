@@ -1,0 +1,207 @@
+---
+title: "Ridge-corrected Laplace in RTMB and Rust"
+description: "Compare growth profiles, convergence checks and computation times for a four-age fish-size model with 400 random effects."
+title-block-style: none
+lightbox: true
+format:
+  html:
+    include-before-body: ../return-tab.html
+    css: ../pollock-bridge/bridge.css
+    code-copy: true
+execute:
+  echo: false
+  message: false
+  warning: true
+---
+
+```{r}
+#| label: read-ridge
+#| include: false
+options(warn = 2)
+library(dplyr)
+library(ggplot2)
+library(gt)
+source("figures.R")
+m <- jsonlite::read_json("metrics.json", simplifyVector = TRUE)
+fits <- read.csv("fits.csv")
+good <- filter(fits, method == "Corrected")
+bad <- filter(fits, method == "Ordinary")
+params <- read.csv("parameters.csv")
+batches <- read.csv("timings.csv")
+checks <- read.csv("checks.csv")
+modes <- read.csv("modes.csv")
+fd <- read.csv("derivatives.csv")
+prof <- read.csv("profiles.csv")
+ok <- filter(prof, method == "Corrected")
+failed <- filter(prof, method == "Ordinary")
+toy <- read.csv("toy.csv")
+toyfit <- read.csv("toy-fit.csv")
+profile_gap <- ok |> group_by(g) |> summarise(gap = abs(diff(nll))) |> pull(gap) |> max()
+stopifnot(nrow(fits) == 32, all(table(fits$engine, fits$method, fits$run) == 1),
+          all(good$gradient < 1e-4), all(good$min_eigen > 0), all(good$code == 0),
+          all(good$inner_gradient < 1e-8), all(good$warnings == 0),
+          all(good$checked_s > good$optim_s), all(good$total_s > good$checked_s),
+          all(bad$code != 0), all(bad$gradient > 1e-4), all(bad$min_eigen < 0),
+          nrow(modes) == 200, all(modes$min_eigen > 0), all(modes$max_gradient < 1e-8),
+          nrow(params) == 5, max(abs(params$rust - params$rtmb)) < 1e-7,
+          max(abs(params$rust_se - params$rtmb_se)) < 1e-6,
+          all(table(batches$engine, batches$method, batches$run) == 1),
+          all(batches$ms > 0), sum(batches$calls) == 320,
+          nrow(checks) == 160, max(checks$nll_gap) < 1e-7, max(checks$gradient_gap) < 1e-6,
+          max(fd$gap) < 1e-4, nrow(prof) == 324, all(table(prof$method, prof$engine) == 81),
+          all(ok$gradient < 1e-4), all(ok$min_eigen > 0), profile_gap < 1e-6,
+          all(failed$gradient > 1e-4), all(failed$code != 0),
+          max(abs(toy$rtmb - toy$rust)) < 1e-7, all(abs(toyfit$gradient) < 1e-4),
+          all(toyfit$hessian > 0))
+fmt <- function(x, n=1) formatC(x, digits=n, format="f", big.mark=",")
+sci <- function(x) sprintf("%.2g", x)
+med <- function(d, field) {
+  v <- tapply(d[[field]], d$engine, median)
+  unname(v[c("RTMB", "Rust")])
+}
+summary_row <- function(stage, times) {
+  data.frame(stage, rtmb = times[1], rust = times[2], ratio = times[1]/times[2])
+}
+checked <- med(good, "checked_s") * 1000
+stages <- bind_rows(
+  summary_row("Build model object", med(good, "setup_s") * 1000),
+  summary_row("Optimizer only", med(good, "optim_s") * 1000),
+  summary_row("Fit with checks and SEs", checked),
+  summary_row("Setup and checked fit", med(good, "total_s") * 1000))
+stages$ratio[1] <- NA_real_
+spread <- function(which_engine) {
+  paste(fmt(1000 * range(good$checked_s[good$engine == which_engine])), collapse = "–")
+}
+warm <- bind_rows(lapply(c("Ordinary", "Corrected"), function(x)
+  summary_row(x, med(filter(batches, method == x), "ms"))))
+time_table <- function(tab, label) {
+  tab |> gt() |> fmt_number(columns = c(rtmb, rust), decimals = 2) |>
+    fmt_number(columns = ratio, decimals = 1, pattern = "{x}×") |>
+    sub_missing(columns = ratio, missing_text = "—") |>
+    cols_label(stage = label, rtmb = "RTMB (ms)", rust = "Rust (ms)", ratio = "RTMB / Rust") |>
+    tab_options(table.width = pct(100), table.font.size = px(15), data_row.padding = px(6))
+}
+```
+
+<style>
+.bridge-story .cell-output-display { overflow-x: auto; }
+@media(max-width: 700px) {
+  .bridge-story .gt_table {font-size: 13px!important;}
+  .bridge-story .gt_table :is(td,th) {padding-inline: 3px!important; white-space: normal!important;}
+}
+</style>
+
+::: {.bridge-story}
+
+::: {.bridge-intro}
+
+[Fish size · RTMB → Rust]{.bridge-kicker}
+
+# Ridge-corrected Laplace {#ridge .unlisted .unnumbered}
+
+Both engines estimated growth at **`r fmt(params$rust[1], 4)`** from 100 simulated hauls with a true growth rate of **15**. The corrected fit, convergence checks and standard errors took **`r fmt(checked[2])` ms in Rust** and **`r fmt(checked[1])` ms in RTMB**. The ordinary approximation led both optimizers to a ridge.
+
+:::
+
+::: {.bridge-links}
+
+[Timing](#timing) [Growth profiles](#profiles) [Fit checks](#checks) [Why ridges form](#toy) [Run the comparison](#reproduce)
+
+:::
+
+## Timing {#timing}
+
+Rust completed the corrected fit **`r fmt(checked[1]/checked[2])`× faster** on this `r m$cpu`. Both engines used R’s `nlminb` with the same starting values, then took one Newton step and calculated a fresh Hessian for standard errors. Each row gives the median of eight runs, with engine order alternating after a warm-up.
+
+```{r}
+#| label: tbl-fit
+#| tbl-cap: "Ridge-corrected fit. The last two rows include the optimizer time."
+time_table(stages, "Work timed") |>
+  tab_style(style = list(cell_fill(color = "#e4f4ef"), cell_text(weight = "bold")),
+            locations = cells_body(rows = 3))
+```
+
+Across runs, the checked fits took **`r spread("Rust")` ms in Rust** and **`r spread("RTMB")` ms in RTMB**. Both optimizers made `r unique(good$fn_calls)` objective calls and `r unique(good$gr_calls)` gradient calls per fit.
+
+Setup covers different work in each engine. RTMB builds its derivative calculations, while the Rust wrapper prepares the data for an already compiled library. All timings exclude compilation, library loading, simulation and the separate profile study. Each run used one thread.
+
+### Cost of the correction
+
+With the model already built, we evaluated the objective and all five derivatives at **80 shared parameter vectors per method** near the values used to simulate the data. These points avoid the singular endpoint. Each batch contains ten distinct vectors.
+
+```{r}
+#| label: tbl-eval
+#| tbl-cap: "Median time per objective and gradient pair across eight batches."
+time_table(warm, "Approximation")
+```
+
+The Rust code uses one four-by-four matrix per haul. It can skip the eigenvalue calculation when the expected count equals or exceeds the observed count, including every empty cell. RTMB builds a general calculation for all 10,000 marked terms. The timing difference reflects the algorithms and their implementation for this example.
+
+## Growth profiles {#profiles}
+
+The model mixes fish from four ages in each size class. At each age, mean size and its standard deviation increase in proportion to age. Mortality reduces the contribution of older fish. Each haul has its own four random log weights, so the mixture of ages changes across hauls. RTMB simulated Poisson counts totaling **`r fmt(m$fish, 0)` fish** in `r fmt(m$occupied, 0)` of the 10,000 size-by-haul cells.
+
+We fixed growth at 81 values for each method and re-estimated the other four parameters at each value. The ordinary fits failed the gradient check throughout. After correction, all 81 fits in each engine passed, with positive definite Hessians for the four free parameters. The largest difference between corrected profiles was **`r sci(profile_gap)`** in negative log likelihood.
+
+```{r}
+#| label: fig-growth
+#| fig-width: 8
+#| fig-height: 6
+#| fig-dpi: 160
+#| fig-alt: "The failed ordinary fits fluctuate irregularly. Corrected RTMB and Rust values form nearly identical smooth curves with a minimum near 14.94."
+#| fig-cap: "The dashed line marks the simulated growth rate of 15. Each panel uses its own vertical scale and a grid centered on the corresponding vignette result. The upper panel shows where optimization stopped. Only the lower panel supports a fitted profile."
+profile_plot(prof)
+```
+
+## Fit checks {#checks}
+
+Both engines reached a corrected negative log likelihood of **`r fmt(median(good$nll), 6)`**. Each optimizer stopped with a maximum absolute gradient of `r sci(max(good$initial_gradient))`. After one Newton step, the largest gradient across engines was **`r sprintf("%.3g", max(good$gradient))`**, below the 0.0001 threshold. The smallest eigenvalue of the fixed-effect Hessian was **`r fmt(min(good$min_eigen), 2)`**. All 100 original random-effect Hessian blocks were positive definite in both fits.
+
+```{r}
+#| label: tbl-parameters
+#| tbl-cap: "Corrected estimates on the fitted scale. Both engines gave the same local standard errors to the precision shown."
+params |>
+  mutate(parameter = c("Growth", "Total mortality", "Log size SD per age",
+                       "Mean log weight", "Log SD of log weights")) |>
+  select(parameter, truth, rtmb, rust, rust_se) |>
+  gt() |> fmt_number(columns = where(is.numeric), decimals = 5) |>
+  cols_label(parameter = "Parameter", truth = "Simulated", rtmb = "RTMB", rust = "Rust",
+             rust_se = "Std. error") |>
+  tab_options(table.width = pct(100), table.font.size = px(15))
+```
+
+On the shared test vectors the largest absolute differences were `r sci(max(checks$nll_gap))` for the objective and `r sci(max(checks$gradient_gap))` for any derivative. The two sets of 400 fitted log weights agreed within `r sci(m$mode_gap)`. Centered differences of the objective checked the Rust derivatives independently.
+
+**Ordinary Laplace failed in both engines.** The median times to that stop were `r fmt(1000 * med(bad,"optim_s")[1])` ms for RTMB and `r fmt(1000 * med(bad,"optim_s")[2])` ms for Rust. The maximum absolute gradients were `r sci(med(bad,"gradient")[1])` and `r sci(med(bad,"gradient")[2])`, respectively. Both numerical Hessians had negative eigenvalues. Tiny changes near the singularity produced different endpoint likelihoods. These runs provide a diagnostic only.
+
+## Why ridges form {#toy}
+
+In [Kasper Kristensen’s RTMB example](https://github.com/kaskr/RTMB/blob/b6a50132ab12d97dcac428bd7f2d4a43eaf7d218/RTMB/vignettes/RTMB-ridge_correct.rmd#L95-L364), four measurements share one random effect. Their mean is its square. As the observation standard deviation θ grows, two possible modes merge. At **θ = `r fmt(toyfit$critical[1], 6)`**, the curvature vanishes and the ordinary approximation assigns unbounded likelihood to that point.
+
+```{r}
+#| label: fig-toy
+#| fig-width: 8
+#| fig-height: 4.2
+#| fig-dpi: 160
+#| fig-alt: "Ordinary Laplace drops toward a singular point near 2.94. The corrected curve has a finite minimum near 1.15."
+#| fig-cap: "Rust curves from the four observations. RTMB agrees to within 0.0000001 at all 243 plotted values per method. The grid approaches the singularity from both sides, stopping 0.001 away."
+toy_plot(toy, toyfit$critical[1], toyfit$theta[1], toyfit$nll[1])
+```
+
+The correction keeps the Gaussian prior curvature and sets negative curvature from each observation to zero when computing the Laplace determinant. The original joint likelihood still determines the random-effect mode. Both engines estimated **θ = `r fmt(toyfit$theta[1], 6)`** after correction, against a simulated value of 1.
+
+The correction changes the approximation. Agreement on one simulation establishes numerical consistency for this example. Evaluating bias and interval coverage requires repeated simulations.
+
+## Run the comparison {#reproduce}
+
+[Download the R and Rust source](ridge-rust.tar.gz) and extract it into a new folder. With stable Rust, R, RTMB, TMB, digest and jsonlite installed, run the following command from that folder.
+
+```bash
+bash run.sh
+```
+
+The benchmark used `r m$R`, RTMB `r m$RTMB`, TMB `r m$TMB` and `r m$compiler`. The vignette supplies the model and seeds. We regenerated the profiles, tightened the inner gradient target to 10⁻¹¹ and disabled early stopping based on small changes in the inner objective. The starting vector is 1.4 times the simulation parameters on the fitted scale.
+
+Download the [fit logs](fits.csv), [evaluation times](timings.csv), [shared test points](checks.csv), [parameter estimates](parameters.csv), [inner checks](modes.csv), [derivative checks](derivatives.csv), [growth profiles](profiles.csv), [toy curves](toy.csv), [toy fits](toy-fit.csv) or [run metadata](metrics.json).
+
+:::

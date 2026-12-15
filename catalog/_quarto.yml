@@ -5,7 +5,11 @@ project:
     - index.qmd
     - pollock-bridge/index.qmd
     - sporc/index.qmd
+    - ridge/index.qmd
   resources:
+    - ridge/*.csv
+    - ridge/metrics.json
+    - ridge/ridge-rust.tar.gz
     - sporc/*.csv
     - sporc/metrics.json
     - sporc/sporc-rust.tar.gz

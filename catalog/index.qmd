@@ -5,12 +5,20 @@ title-block-style: none
 lightbox: true
 ---
 
+```{r}
+#| include: false
+ridge <- subset(read.csv("ridge/fits.csv"), method == "Corrected")
+stopifnot(all(ridge$gradient < 1e-4), all(ridge$min_eigen > 0), all(ridge$code == 0))
+ridge_ms <- tapply(1000 * ridge$checked_s, ridge$engine, median)
+ridge_ratio <- sprintf("%.1f", ridge_ms["RTMB"] / ridge_ms["Rust"])
+```
+
 ```{=html}
 <div class="catalog" aria-labelledby="catalog-heading">
   <header class="catalog-intro">
     <p class="eyebrow">Open science · Project catalog</p>
     <h1 id="catalog-heading">Rust for fisheries models</h1>
-    <p class="lede">Estimate survey indices, explore stock assessments, or compare Rust and RTMB using Alaska pollock and sablefish models.</p>
+    <p class="lede">Estimate survey indices, explore stock assessments, or compare Rust and RTMB on real and simulated fisheries data.</p>
     <div class="ecosystem" aria-label="Languages">
       <span class="language"><img src="marks/rust.svg" alt="" width="22" height="22"> Rust engines</span>
       <span class="language"><img src="marks/r.svg" alt="" width="25" height="22"> R interfaces</span>
@@ -31,6 +39,7 @@ lightbox: true
         <option value="">All projects</option>
         <option value="surveys">Survey indices</option>
         <option value="assessments">Stock assessments</option>
+        <option value="methods">Estimation methods</option>
       </select>
     </label>
     <p id="catalog-count" role="status"></p>
@@ -166,6 +175,29 @@ lightbox: true
       <div class="project-evidence">
         <h3>What’s been tested</h3>
         <p>On 80 shared test points, Rust evaluated the objective and all 1,032 derivatives 6.9× faster than RTMB. Compare the full fits and see why the female trawl selectivity peak is hard to estimate.</p>
+      </div>
+    </article>
+    <article id="ridge" class="project" data-category="methods" data-keywords="RTMB to Rust benchmark ridge.correct RCTerm Laplace approximation growth random effects Poisson mixture fish size length distribution Kasper Kristensen">
+      <div class="project-about">
+        <div class="project-title">
+          <svg class="project-mark" viewBox="0 0 64 64" width="56" height="56" aria-hidden="true" focusable="false">
+            <path class="hex" d="M32 2 58 17v30L32 62 6 47V17Z"/>
+            <g class="mark-lines"><path d="M15 21c9 27 25 27 34 0"/><path d="M15 32l6 3 5-5 4 17 5-15 5 5 9-8" stroke-dasharray="3 4"/></g>
+          </svg>
+          <div><p class="eyebrow">Fish size · RTMB → Rust</p><h2>Ridge-corrected Laplace</h2></div>
+        </div>
+        <ul class="stack-tags" aria-label="Ridge correction implementation"><li>RTMB reference</li><li>Native Rust</li></ul>
+        <p>See how a ridge in the likelihood disrupts growth estimates from 100 simulated hauls and how the correction changes the fit.</p>
+        <div class="project-links">
+          <a href="./ridge/index.html">Fish-size example</a>
+          <a href="./ridge/index.html#timing">Timing</a>
+          <a href="./ridge/index.html#profiles">Growth profiles</a>
+          <a href="./ridge/index.html#reproduce">Run the comparison</a>
+        </div>
+      </div>
+      <div class="project-evidence">
+        <h3>What’s been tested</h3>
+        <p>Both engines estimated growth at `r sprintf("%.4f", median(ridge$g))` against a simulated value of 15. Rust ran the corrected fit and uncertainty calculation `r ridge_ratio`× faster. Both ordinary fits failed the gradient check.</p>
       </div>
     </article>
   </div>

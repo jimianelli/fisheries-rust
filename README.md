@@ -6,6 +6,17 @@ The private wiki brings together [sdmRust](https://github.com/jimianelli/fisheri
 
 ## Project catalog
 
+The [ridge-corrected Laplace example](https://jimianelli.github.io/fisheries-rust/ridge/) compares RTMB and [native Rust](examples/ridge/README.md) on a simulated fish-size distribution. Refresh its two profiles, checks and timings from the repository root. The catalog tile reads the new fit times directly.
+
+```sh
+bash examples/ridge/run.sh
+bash scripts/package_ridge.sh
+quarto render catalog
+cp catalog/_site/index.html index.html
+mkdir -p ridge
+cp catalog/_site/ridge/{index.html,*.csv,metrics.json,ridge-rust.tar.gz} ridge/
+```
+
 The [SPoRC sablefish example](https://jimianelli.github.io/fisheries-rust/sporc/) includes a [native Rust backend](examples/sporc/README.md). To refresh its estimates and timed comparison, run `bash run.sh full` inside `examples/sporc`. From the repository root, run `bash scripts/package_sporc.sh` to update the source archive and copy the verified tables. Render with `quarto render catalog`. Copy `catalog/_site/index.html` to `index.html` and the contents of `catalog/_site/sporc/` to `sporc/`. Keep the article in `catalog/sporc/index.qmd` and its chart functions in `catalog/sporc/figures.R`.
 
 [Open the catalog](https://jimianelli.github.io/fisheries-rust/). It links to public project documentation and worked examples. The wiki remains the place for detailed development notes.

@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+target="$PWD/catalog/ridge"
+mkdir -p "$target"
+cd examples/ridge
+export COPYFILE_DISABLE=1
+tar -czf "$target/ridge-rust.tar.gz" README.md LICENSE .gitignore lib.rs spectral.rs toy.rs \
+  run.sh build.sh reference.R backend.R toy.R fit.R benchmark.R profile.R profiles.R
+cp results/{fits,parameters,modes,checks,timings,derivatives,profiles,toy,toy-fit}.csv \
+   results/metrics.json "$target/"
