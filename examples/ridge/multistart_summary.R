@@ -5,8 +5,11 @@ suppressPackageStartupMessages({library(dplyr); library(tidyr); library(purrr)})
 source("simulation_fit.R")
 source("check_fits.R")
 source("summary_helpers.R")
-attempts <- read.csv("results/multistart-attempts.csv", colClasses = c(nll_hex = "character")) |>
-  mutate(nll = as.numeric(nll_hex)) |> arrange(id, start)
+positive <- "--positive" %in% commandArgs(trailingOnly = TRUE)
+result <- function(tag) paste0("results/", if (positive) "positive-" else "multistart-", tag, ".csv")
+logbook <- read.csv(result("attempts"), colClasses = c(nll_hex = "character", nll = "character")) |>
+  mutate(nll_text = nll, nll = as.numeric(nll_hex)) |> arrange(id, start)
+attempts <- filter(logbook, method == "Ordinary")
 baseline <- read.csv("results/sim-fits.csv", colClasses = c(nll = "character")) |>
   mutate(nll_text = nll, nll = as.numeric(nll))
 ordinary <- filter(baseline, method == "Ordinary") |> arrange(id)
@@ -23,7 +26,18 @@ for (x in list(ordinary, corrected, retry)) {
             identical(x$seed[attempts$id], attempts$seed))
 }
 check_fits(baseline)
-check_fits(attempts)
+check_fits(logbook)
+if (positive) {
+  original <- read.csv("results/multistart-fits.csv") |> arrange(id)
+  ordinary <- filter(attempts, start == 1)
+  corrected <- filter(logbook, method == "Corrected")
+  stopifnot(nrow(logbook) == 11000L, identical(original$id, 1:1000),
+            identical(original$hash, corrected$hash), identical(original$seed, corrected$seed),
+            all(corrected$start == 1), all(is.na(corrected$nll_rank)),
+            all(logbook$z[logbook$passed] > mortality_floor),
+            all(logbook$initial_z >= mortality_floor, na.rm = TRUE),
+            all(logbook$z >= mortality_floor, na.rm = TRUE))
+}
 valid <- filter(attempts, passed)
 stopifnot(all(is.finite(valid$nll)))
 rank_check <- valid |> arrange(id, nll_rank) |> group_by(id) |>
@@ -48,14 +62,14 @@ choose <- function(k, first = FALSE) {
     left_join(selected, by = "id") |>
     mutate(ordinary_passes = coalesce(ordinary_passes, 0L),
            selected = coalesce(method, "Failed"), passed = selected != "Failed",
-           method = if (first) "First" else "Multi")
+           method = if (first) "First" else if (positive) "Positive" else "Multi")
 }
 runs <- map(1:10, choose)
 best <- runs[[10]]
 first <- choose(10, first = TRUE)
 chosen <- filter(best, passed)
 stopifnot(identical(runs[[1]]$passed, ordinary$passed | corrected$passed),
-          identical(best$passed, first$passed), all(best$passed[retry$passed]),
+          identical(best$passed, first$passed), positive || all(best$passed[retry$passed]),
           all((best$ordinary_passes > 0) == (best$selected == "Ordinary")),
           all(best$passed == (best$ordinary_passes > 0 | corrected$passed)),
           all(is.na(best$g) == !best$passed),
@@ -80,20 +94,38 @@ stopifnot(identical(path$starts, 1:10), all(diff(path$ordinary) >= 0),
           all(diff(path$failed) <= 0), all(path$accepted + path$failed == 1000L))
 # start_factor tags the original study (and the corrected fallback start).
 # The winning ordinary start is recorded separately in multistart-fits.csv.
-strategies <- bind_rows(ordinary, corrected, mutate(runs[[1]], method = "Fallback"), retry,
-                        first, mutate(best, method = "BestOrdinary", passed = selected == "Ordinary"),
-                        best) |> mutate(start_factor = 1.4)
+before <- mutate(best, method = "BestOrdinary", passed = selected == "Ordinary")
+if (positive) {
+  strategies <- bind_rows(retry, original, mutate(corrected, method = "PositiveRidge"),
+                          mutate(before, method = "BestPositive"), best)
+  reference <- "Multi"
+  alternative <- "Positive"
+} else {
+  strategies <- bind_rows(ordinary, corrected, mutate(runs[[1]], method = "Fallback"),
+                          retry, first, before, best)
+  reference <- "Retry"
+  alternative <- "Multi"
+}
+strategies <- mutate(strategies, start_factor = 1.4)
 errors <- fit_errors(strategies)
-shared <- filter(errors, method %in% c("Retry", "Multi"), retry$passed[id])
+common <- if (positive) original$passed & best$passed else retry$passed & best$passed
+shared <- filter(errors, method %in% c(reference, alternative), common[id])
 stopifnot(all(table(shared$id, shared$method, shared$parameter) == 1L))
 metrics <- bind_rows(mutate(errors, sample = "Accepted"), mutate(shared, sample = "Matched")) |>
   error_summary() |>
   mutate(attempts = if_else(sample == "Accepted", 1000L, NA_integer_),
          convergence = n / attempts, covering_per_attempt = covered / attempts)
-paired <- bind_rows(
-  paired_changes(shared, "Retry", "Multi") |> mutate(reference = "Retry"),
-  paired_changes(filter(errors, method %in% c("First", "Multi")), "First", "Multi") |>
-    mutate(reference = "First"))
+paired <- paired_changes(shared, reference, alternative) |> mutate(reference = reference)
+if (positive) {
+  print(table(original = original$selected, positive = best$selected))
+  print(count(logbook, method, reason))
+  print(chosen |> arrange(desc(abs(g - truth[["g"]]))) |> head(8) |> select(id, selected, start, g, z))
+  print(best[head(order(abs(original$g - 15), decreasing = TRUE), 4), c("id","selected","start","g","z")])
+} else {
+  paired <- bind_rows(paired,
+    paired_changes(filter(errors, method %in% c("First", "Multi")), "First", "Multi") |>
+      mutate(reference = "First"))
+}
 stopifnot(all(is.finite(metrics$bias)), all(is.finite(metrics$rmse)),
           all(between(metrics$coverage, 0, 1)),
           all(is.finite(as.matrix(select(paired, starts_with("delta_"))))))
@@ -108,7 +140,7 @@ print(filter(best, id %in% c(132,434,894)) |> select(id, selected, start, g, z, 
 print(summary(best$nll_improvement))
 write.csv(mutate(best, nll = case_when(selected == "Corrected" ~ corrected$nll_text,
                                        selected == "Ordinary" ~ sprintf("%.17g", nll))),
-          "results/multistart-fits.csv", row.names = FALSE)
-write.csv(path, "results/multistart-path.csv", row.names = FALSE)
-write.csv(metrics, "results/multistart-metrics.csv", row.names = FALSE)
-write.csv(paired, "results/multistart-paired.csv", row.names = FALSE)
+          result("fits"), row.names = FALSE)
+write.csv(path, result("path"), row.names = FALSE)
+write.csv(metrics, result("metrics"), row.names = FALSE)
+write.csv(paired, result("paired"), row.names = FALSE)

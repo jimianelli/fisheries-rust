@@ -1,0 +1,90 @@
+## Ten starts with positive mortality {#positive}
+
+**Requiring positive mortality cut growth RMSE by `r pcent(1 - pos_final$rmse/ms_final$rmse)`.** The number of passing fits rose by one. Average bias increased because three unusually low estimates had offset smaller errors in the other direction. Coverage improved slightly and remained below the 95% target.
+
+We used the [same ten starting vectors](#multistart) on the same 1,000 datasets. We kept the passing ordinary fit with the **lowest negative log likelihood**. If all ten failed, we used the ridge-corrected fit from start 1 if it passed. Both methods constrained mortality to positive values. This gave **`r nrow(pos_used)` ordinary fits, `r nrow(pos_rc)` corrected fits and `r sum(!pos_log$passed)` failures**.
+
+```{r}
+#| label: tbl-positive-growth
+#| tbl-cap: "Growth per age, true value 15. Pass rates use all 1,000 datasets. The other measures use each strategy’s passing fits. Both ten-start strategies include ridge fallback."
+bind_rows(pos_growth, filter(pos_single, parameter == "g")) |>
+  transmute(method = recode(method, "Free Z" = "10 starts, free Z", "Z > 0" = "10 starts, Z > 0",
+                            "Ordinary" = "Ordinary, Z > 0", "Ridge" = "Ridge, Z > 0"),
+            pass = pcent(convergence), bias = sprintf("%+.4f", bias), rmse = fmt(rmse, 4),
+            coverage = pcent(coverage)) |>
+  gt() |> cols_label(method = "Strategy", pass = "Pass", bias = "Bias", rmse = "RMSE", coverage = "Coverage") |>
+  cols_align("right", columns = -method) |>
+  tab_style(style = list(cell_fill(color = "#e4f4ef"), cell_text(weight = "bold")),
+            locations = cells_body(rows = 2)) |> sim_style()
+```
+
+**Bias** is the average estimate minus the truth. **RMSE** measures error in the same units and gives large misses extra weight. **Coverage** counts how often a nominal 95% interval includes the truth. The bounded ten-start rule covered growth in `r pos_final$covered` of `r pos_final$n` fits. The single bounded ridge fit had a lower growth RMSE but more bias and lower coverage. The ordinary-only row uses the best of ten starts on the `r nrow(pos_used)` datasets where that worked.
+
+For **total mortality** (true value 1), the bound changed bias from `r sprintf("%+.4f", pos_mortality$bias[1])` to `r sprintf("%+.4f", pos_mortality$bias[2])`, RMSE from `r fmt(pos_mortality$rmse[1], 4)` to `r fmt(pos_mortality$rmse[2], 4)` and coverage from `r pcent(pos_mortality$coverage[1])` to `r pcent(pos_mortality$coverage[2])`.
+
+### What happened to the four largest errors?
+
+The three negative mortality estimates gave way to corrected fits with growth close to 15. [Dataset `r pos_worst$id`](#sizes) already had positive mortality. Its growth estimate remained `r fmt(pos_worst$g, 2)` and accounted for **`r pcent(pos_worst$share)` of the remaining squared growth error**. All four datasets remain in the results.
+
+```{r}
+#| label: tbl-positive-cases
+#| tbl-cap: "The four largest growth errors under the original ten-start rule. The last column identifies the fit selected with positive mortality."
+pos_cases |>
+  select(id, old_g, old_z, new_g, new_z, method) |>
+  gt() |> fmt_number(columns = c(old_g, old_z, new_g, new_z), decimals = 3) |>
+  tab_spanner(label = "Free mortality", columns = c(old_g, old_z)) |>
+  tab_spanner(label = "Positive mortality", columns = c(new_g, new_z)) |>
+  cols_label(id = "ID", old_g = "Growth", old_z = "Z", new_g = "Growth", new_z = "Z", method = "Fit") |>
+  tab_style(style = cell_fill(color = "#fbefdf"), locations = cells_body(rows = id == pos_worst$id)) |>
+  sim_style()
+```
+
+Only start 9 passed the ordinary checks for dataset `r pos_worst$id`. With the first eight starts, the rule had used ridge correction on this dataset. Adding start 9 raised overall growth RMSE from `r fmt(pos_path$rmse[8], 4)` to `r fmt(pos_path$rmse[9], 4)`. The ten-start result keeps that ordinary fit as specified. These intermediate results depend on the order of the starts.
+
+### Accuracy for all five parameters
+
+::: {.panel-tabset}
+
+#### All passing fits
+
+Both rows per parameter use ten starts and ridge fallback. Free mortality gave `r ms_final$n` fits and positive mortality gave `r pos_final$n`. The bound recovered `r sum(!ms_log$passed & pos_log$passed)` datasets and lost `r sum(ms_log$passed & !pos_log$passed)`.
+
+```{r}
+#| label: tbl-positive-all
+#| tbl-cap: "Each ten-start strategy on its own passing fits."
+sim_table(pos_all, "Mortality")
+```
+
+#### Same datasets
+
+On the **`r length(pos_both)` shared successes**, growth RMSE fell from `r fmt(pos_matched$rmse[1], 4)` to `r fmt(pos_matched$rmse[2], 4)`. The estimated change was `r fmt(pos_changes$delta_rmse, 4)` with a paired Monte Carlo standard error of `r fmt(pos_changes$delta_rmse_mcse, 4)`. Coverage increased by `r fmt(100 * pos_changes$delta_coverage, 2)` percentage points (paired standard error `r fmt(100 * pos_changes$delta_coverage_mcse, 2)` points).
+
+```{r}
+#| label: tbl-positive-shared
+#| tbl-cap: "Both ten-start strategies evaluated on exactly the same passing datasets."
+sim_table(pos_shared, "Mortality")
+```
+
+#### Separate methods
+
+Both methods constrain mortality. Ordinary uses the best passing start out of ten (`r nrow(pos_used)` fits). Ridge uses start 1 alone (`r sum(pos_ridge$passed)` fits). The combined rule used only `r nrow(pos_rc)` of these corrected fits.
+
+```{r}
+#| label: tbl-positive-single
+#| tbl-cap: "Passing fits for each method before combining them."
+sim_table(pos_single, "Method")
+```
+
+:::
+
+::: {.callout-note collapse="true"}
+## Mortality bound and numerical checks
+
+The Rust simulator reproduced all 1,000 count matrices, verified by SHA-256. R’s `nlminb` optimized the Rust likelihood with a lower bound of $10^{-8}$ on $Z$. We kept the original scale for the starting vectors, gradient, Hessian and 95% Wald intervals. We limited Newton updates and finite differences to the allowed range. The `r sum(pos_stops$method == "Ordinary")` ordinary attempts and `r sum(pos_stops$method == "Corrected")` corrected attempt at the bound all failed the gradient check.
+
+We ranked the passing ordinary fits by final negative log likelihood at full precision and broke exact ties by start order. We fitted the corrected model separately on every dataset for comparison. Only datasets with zero passing ordinary starts could use that fit. Each selected fit supplied its own standard errors. The intervals have no adjustment for selecting a fit.
+
+All selected fits returned optimizer code zero. The largest absolute gradient was `r sprintf("%.3e", max(pos_ok$gradient))`, the largest inner gradient was `r sci(max(pos_ok$inner_gradient))` and the smallest Hessian eigenvalue was `r fmt(min(pos_ok$min_eigen), 3)`. We also checked the bounded fits for the four largest growth errors under either rule (`r nrow(pos_check)` distinct datasets). Starting from the selected haul effects, the largest RTMB–Rust differences were `r sci(max(pos_check$nll_gap))` for the objective, `r sci(max(pos_check$gradient_gap))` for a gradient component and `r sci(max(pos_check$se_gap))` for a standard error.
+:::
+
+[All 11,000 attempts](positive-attempts.csv) · [Selected fits](positive-fits.csv) · [Starting vectors](multistart-starts.csv) · [Results by start count](positive-path.csv) · [Parameter results](positive-metrics.csv) · [Paired changes](positive-paired.csv) · [RTMB checks](positive-checks.csv) · [Reproduce](#reproduce)

@@ -6,22 +6,41 @@ source("reference.R")
 source("backend.R")
 source("simulation_fit.R")
 source("fit.R")
-decisions <- read.csv("results/multistart-fits.csv")
-extremes <- head(order(abs(decisions$g - truth[["g"]]), decreasing = TRUE, na.last = NA), 4)
+source("start_vectors.R")
+positive <- "--positive" %in% commandArgs(trailingOnly = TRUE)
+prefix <- if (positive) "positive" else "multistart"
+decisions <- read.csv(paste0("results/", prefix, "-fits.csv"))
+worst <- function(d) head(order(abs(d$g - truth[["g"]]), decreasing = TRUE, na.last = NA), 4)
+extremes <- worst(decisions)
+if (positive) {
+  extremes <- union(worst(read.csv("results/multistart-fits.csv")), extremes)
+  extremes <- extremes[decisions$passed[extremes]]
+}
 reference <- readRDS("build/sim-fits.rds")
-attempts <- readRDS("build/multistart.rds")
+attempts <- readRDS(paste0("build/", prefix, ".rds"))
 checks <- list()
 for (i in extremes) {
   row <- decisions[i, ]
   observed$N <- simulate_fish(row$seed)$counts
   rc <- row$selected == "Corrected"
-  fit <- if (rc) subset(reference, id == i & method == "Corrected" & start_factor == 1.4) else
+  fit <- if (rc && positive) subset(attempts, id == i & method == "Corrected") else
+    if (rc) subset(reference, id == i & method == "Corrected" & start_factor == 1.4) else
     subset(attempts, id == i & nll_rank == 1)
   stopifnot(nrow(fit) == 1, fit$passed, fit$hash == row$hash,
             identical(row$hash, digest::digest(as.integer(observed$N), algo = "sha256")))
   p <- unlist(fit[names(truth)], use.names = TRUE)
   rust <- rust_model(rc, observed$N)
   rtmb <- make_model("RTMB", rc)
+  if (positive) {
+    # Recover the selected inner mode. Starting from zero at the final fixed
+    # effects can lead to a different local mode than the original fit.
+    replay <- fit_sample(observed$N, rc, starts[fit$start, ], retain_modes = TRUE,
+                         min_z = mortality_floor)
+    stopifnot(replay$row$passed, identical(replay$row$nll, fit$nll),
+              identical(unlist(replay$row[names(truth)]), p), p[["z"]] > mortality_floor)
+    rust$reset(replay$modes)
+    rtmb$env$last.par.best[rtmb$env$random] <- replay$modes
+  }
   value <- as.numeric(rtmb$fn(p))
   g <- as.numeric(rtmb$gr(p))
   z <- rust$evaluate(p, TRUE)
@@ -37,7 +56,8 @@ for (i in extremes) {
 }
 checks <- do.call(rbind, checks)
 print(checks)
-stopifnot(nrow(checks) == 4, all(checks$nll_gap < 1e-7), all(checks$gradient_gap < 1e-6),
+stopifnot(nrow(checks) >= 4, identical(checks$id, extremes),
+          all(checks$nll_gap < 1e-7), all(checks$gradient_gap < 1e-6),
           all(checks$score_norm_gap < 1e-6), all(checks$se_gap < 1e-5),
           all(checks$max_gradient < 1e-4), all(checks$min_eigen > 0), all(checks$asymmetry < 1e-3))
-write.csv(checks, "results/multistart-checks.csv", row.names = FALSE)
+write.csv(checks, paste0("results/", prefix, "-checks.csv"), row.names = FALSE)

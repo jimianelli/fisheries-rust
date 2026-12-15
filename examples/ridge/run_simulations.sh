@@ -11,3 +11,7 @@ Rscript --vanilla warm_summary.R
 Rscript --vanilla multistart.R
 Rscript --vanilla multistart_summary.R
 Rscript --vanilla check_multistart.R
+Rscript --vanilla multistart.R --positive
+Rscript --vanilla multistart_summary.R --positive
+Rscript --vanilla check_multistart.R --positive
+Rscript --vanilla positive_example.R

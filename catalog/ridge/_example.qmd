@@ -1,0 +1,79 @@
+## The problem, in plain language {#example}
+
+A survey records how many fish of each size came up in each haul. **Can we tell how fast fish grow and how many survive when we only know their sizes?** A size-30 fish could be age 2 if it grows 15 units per year, or age 3 if it grows 10. The difference matters because assigning more fish to older ages can make survival look much higher.
+
+In [the original RTMB example](https://github.com/kaskr/RTMB/blob/b6a50132ab12d97dcac428bd7f2d4a43eaf7d218/RTMB/vignettes/RTMB-ridge_correct.rmd#L95-L364), we know the answer because the data are simulated. The model used **growth of 15** and **total mortality of 1**, equivalent to about **37% survival** from one age to the next. The counts covered `r fmt(m$fish, 0)` fish in 100 hauls. The ordinary fit stalled in both programs. With the ridge correction, Rust and RTMB both estimated growth at `r fmt(params$rust[1], 2)` and mortality at `r fmt(params$rust[2], 2)`.
+
+### What the demonstration shows {#conclusion}
+
+**Ridge correction helped the model reach an answer.** Across 1,000 new datasets, using one start, the number of fits that passed the numerical checks rose from `r main$accepted[1]` to `r main$accepted[2]`. On the `r common` datasets where both passed, the ordinary fit estimated growth more accurately. Its 95% intervals included 15 in `r pcent(paired_growth$coverage[1])` of cases, compared with `r pcent(paired_growth$coverage[2])` for the corrected fit.
+
+**Positive mortality helped with the largest errors.** With ten starts and ridge fallback, the bound removed three implausible solutions. One remained. The model said fish grew only `r fmt(pos_worst$g, 2)` units per year and about `r pcent(exp(-pos_worst$z))` survived to the next age. That fit passed every numerical check.
+
+**Practical conclusion.** Use the convergence checks to decide whether the calculation finished reliably. Then compare the fitted counts with the observations and check whether the implied ages and survival make biological sense. In this experiment even the positive-mortality rule missed the true growth rate in `r pos_final$n - pos_final$covered` of `r pos_final$n` nominal 95% intervals, about twice the intended miss rate.
+
+### How the same sizes can suggest different ages {#sizes}
+
+In dataset **`r pos_worst$id`**, the survey counted `r pos_counts$observed[pos_counts$size == 30]` fish in size class 30. The simulation put most of the expected count in that class at **age 2**. The selected ordinary fit put most at **age 3**. It also missed the peak near size 15. The ridge fit tracked both peaks and estimated growth at `r fmt(pos_alt$g, 2)`. The selection rule kept the ordinary fit because one of its ten starts passed.
+
+```{r}
+#| label: fig-age-mixture
+#| fig-width: 7.8
+#| fig-height: 6.6
+#| fig-dpi: 160
+#| fig-alt: "The same size counts appear as dots in three panels. At size 30 most of the expected fish are age 2 in the simulation and ridge fit, but age 3 in the selected ordinary fit."
+#| fig-cap: "Dataset 427, selected for its large growth error. Dots show the same 3,799 observed fish summed over 100 hauls. Colors show each age’s contribution to the expected counts. The top uses simulated haul effects and the fits use their estimated haul effects."
+age_plot(pos_example)
+```
+
+[Download counts and age contributions](positive-example.csv) · [Compare all 1,000 datasets](#positive)
+
+### The fish-size equations {#equations}
+
+For age $a=1,2,3,4$, growth $g$ sets the mean size and $s$ sets the spread. Total mortality $Z$ determines the fraction surviving to each age.
+
+$$
+\text{Mean size}_a=ga,\qquad \text{SD}_a=sa
+$$
+
+$$
+S_a=e^{-Za},\qquad S_{a+1}/S_a=e^{-Z}
+$$
+
+At the simulated values $g=15$ and $s=4$, mean sizes are 15, 30, 45 and 60. The standard deviations are 4, 8, 12 and 16. That increasing spread makes the older ages harder to separate.
+
+For each size $x$ from 1 through 100 and haul $h$ from 1 through 100, the expected count $\lambda_{xh}$ adds the contributions from all four ages. The observed count $N_{xh}$ varies around that total.
+
+$$
+\lambda_{xh}=\sum_{a=1}^4 W_{ah}\,e^{-Za}\,\phi(x;ga,sa)
+$$
+
+$$
+N_{xh}\mid W\sim\operatorname{Poisson}(\lambda_{xh})
+$$
+
+Here $\phi(x;m,d)$ is the normal density at size $x$ with mean $m$ and standard deviation $d$. The positive weight $W_{ah}$ lets each age group be more abundant in some hauls than in others. Each of the 400 log weights varies independently around a common mean.
+
+$$
+u_{ah}=\log W_{ah}\sim\mathcal N(\mu,\sigma^2)
+$$
+
+The simulation used $\mu=2$ and $\sigma=2$. The five parameters estimated across hauls are $g$, $Z$, $\log s$, $\mu$ and $\log\sigma$.
+
+### Why the correction helps {#correction}
+
+Many combinations of the 400 weights can produce similar counts. The model needs to average over that uncertainty. The Laplace approximation uses the best-fitting log weights and the curvature around them to estimate this average. Where the surface becomes nearly flat along a ridge, the approximation can give that point excessive weight. The optimizer can then chase the ridge to a biologically implausible answer.
+
+Write $f(\theta,u)$ for the joint negative log likelihood of the counts and log weights, $\hat u$ for the best-fitting log weights at parameters $\theta$, and $H$ for the curvature of $f$ with respect to $u$ there. Up to a constant, the ordinary approximation minimizes
+
+$$
+L_{\mathrm{ord}}(\theta)=f(\theta,\hat u)+\frac{1}{2}\,\log(\det H).
+$$
+
+A determinant near zero drives the last term sharply downward. Ridge correction keeps the same $\hat u$ and replaces $H$ **only in that last term**. It keeps the curvature of the log-weight distribution and sets each count’s negative curvature directions to zero before adding the contributions.
+
+$$
+H_{\mathrm{rc}}=H_{\mathrm{prior}}+\sum_{x,h}[H_{xh}]_+
+$$
+
+Here $[H_{xh}]_+$ replaces negative eigenvalues by zero. This changes how the model accounts for uncertainty in the weights. The positive mortality constraint is a separate choice about which values of $Z$ are biologically possible. [See the simpler one-effect example](#toy) or [compare the fitted growth profiles](#profiles).

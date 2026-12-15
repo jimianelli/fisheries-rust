@@ -1,5 +1,6 @@
 # Matched fits for the four-age example. The .C calls use only the Rust library.
 truth <- c(g = 15, z = 1, logsdrate = log(4), meanw = 2, logsdw = log(2))
+mortality_floor <- 1e-8
 simulate_fish <- function(seed) {
   sim <- .C("ridge_simulate", as.double(truth), as.integer(seed),
             counts = double(10000), logw = double(400))
@@ -10,14 +11,19 @@ simulate_fish <- function(seed) {
 
 # Hold the mode used to initialize the ten perturbations fixed. Recompute
 # the mode at each parameter vector, including on both sides of a ridge.
-diagnose <- function(obj, p, init) {
+diagnose <- function(obj, p, init, min_z = -Inf) {
   z <- obj$evaluate(p, TRUE, init)
   g <- z$out[2:6]
+  # A bound stop lacks an interior two-sided interval. Keep its score for audit.
+  if (p[["z"]] <= min_z)
+    return(list(p = p, nll = z$out[1], mg = max(abs(g)), inner = z$out[7],
+                min_eigen = NA_real_, asym = NA_real_, se = rep(NA_real_, 5), valid = FALSE))
   H <- vapply(seq_along(p), function(j) {
-    step <- (seq_along(p) == j) * 1e-6
+    h <- if (j == 2L) min(1e-6, (p[j] - min_z) / 2) else 1e-6
+    step <- (seq_along(p) == j) * h
     plus <- obj$evaluate(p + step, TRUE, z$modes)$out[2:6]
     minus <- obj$evaluate(p - step, TRUE, z$modes)$out[2:6]
-    (plus - minus) / 2e-6
+    (plus - minus) / (2 * h)
   }, numeric(5))
   asym <- max(abs(H - t(H)))
   H <- (H + t(H)) / 2
@@ -31,7 +37,9 @@ diagnose <- function(obj, p, init) {
        modes = z$modes, H = H, asym = asym, min_eigen = mineig, se = se, valid = valid)
 }
 
-fit_sample <- function(y, corrected, start, initial_modes = NULL, retain_modes = FALSE) {
+fit_sample <- function(y, corrected, start, initial_modes = NULL, retain_modes = FALSE,
+                       min_z = -Inf) {
+  stopifnot(start[["z"]] > min_z)
   obj <- rust_model(corrected, y)
   if (!is.null(initial_modes)) {
     stopifnot(length(initial_modes) == 400L, all(is.finite(initial_modes)))
@@ -42,14 +50,17 @@ fit_sample <- function(y, corrected, start, initial_modes = NULL, retain_modes =
   raw <- last <- opt <- NULL
   steps <- 0L
   withCallingHandlers(tryCatch({
-    opt <- nlminb(start, obj$fn, obj$gr)
-    raw <- last <- diagnose(obj, opt$par, obj$mode())
+    lower <- rep(-Inf, length(start))
+    lower[2] <- min_z
+    opt <- nlminb(start, obj$fn, obj$gr, lower = lower)
+    raw <- last <- diagnose(obj, opt$par, obj$mode(), min_z)
     # Apply the same guarded refinement to both methods. Never turn an
     # optimizer failure into a success by accepting a post hoc update.
     if (opt$convergence == 0L && abs(opt$objective - raw$nll) < 1e-6) {
       while (isTRUE(last$valid) && last$mg >= 1e-4 && steps < 3L) {
         p <- last$p - drop(solve(last$H, last$g))
-        candidate <- diagnose(obj, p, last$modes)
+        if (p[["z"]] <= min_z) break
+        candidate <- diagnose(obj, p, last$modes, min_z)
         if (!candidate$valid || candidate$nll > last$nll + 1e-7 ||
             candidate$mg >= last$mg) break
         last <- candidate
@@ -61,7 +72,9 @@ fit_sample <- function(y, corrected, start, initial_modes = NULL, retain_modes =
     warnings <<- c(warnings, conditionMessage(w))
     invokeRestart("muffleWarning")
   })
-  reason <- if (length(errors)) "Numerical error" else if (opt$convergence != 0) {
+  reason <- if (length(errors)) "Numerical error" else if (last$p[["z"]] <= min_z) {
+    "Mortality boundary"
+  } else if (opt$convergence != 0) {
     "Optimizer code"
   } else if (!all(is.finite(c(last$nll, last$mg, last$inner))) ||
              abs(raw$nll - opt$objective) >= 1e-6 || last$inner >= 1e-8) {

@@ -1,6 +1,6 @@
 ---
 title: "Ridge-corrected Laplace in RTMB and Rust"
-description: "Compare ten starting values, ordinary Laplace, ridge correction and fallback strategies on 1,000 paired simulations. Explore growth profiles and RTMB versus Rust timings."
+description: "How fish size, growth and survival relate. See the equations, an example of an incorrect age mixture and the effect of positive mortality on 1,000 paired simulations."
 title-block-style: none
 lightbox: true
 format:
@@ -8,6 +8,7 @@ format:
     include-before-body: ../return-tab.html
     css: ../pollock-bridge/bridge.css
     code-copy: true
+    html-math-method: mathml
 execute:
   echo: false
   message: false
@@ -60,6 +61,7 @@ source("fallback.R")
 source("warm.R")
 source("sequence.R")
 source("multistart.R")
+source("positive.R")
 med <- function(d, field) {
   v <- tapply(d[[field]], d$engine, median)
   unname(v[c("RTMB", "Rust")])
@@ -90,6 +92,7 @@ time_table <- function(tab, label) {
 
 <style>
 .bridge-story .cell-output-display { overflow-x: auto; }
+.bridge-story math[display="block"] { margin-block: 1rem; }
 @media(max-width: 700px) {
   .bridge-story .gt_table {font-size: 13px!important;}
   .bridge-story .gt_table :is(td,th) {padding-inline: 3px!important; white-space: normal!important;}
@@ -99,6 +102,8 @@ time_table <- function(tab, label) {
   .bridge-story .panel-tabset .nav-link {padding: .5rem; font-size: .9rem;}
 }
 @media(max-width: 440px) {
+  .bridge-story math[display="block"] { font-size: .9rem; }
+  .bridge-story :is(#tbl-positive-cases,#tbl-positive-growth) .gt_table {font-size: 11px!important;}
   .bridge-story #tbl-multi-design .gt_table {font-size: 11px!important;}
   .bridge-story #tbl-multi-design .gt_table :is(td,th) {padding-inline: 2px!important;}
 }
@@ -117,17 +122,21 @@ time_table <- function(tab, label) {
 
 # Ridge-corrected Laplace {#ridge .unlisted .unnumbered}
 
-Across 1,000 simulations, **ten ordinary starting values with ridge fallback** returned estimates on `r pcent(ms_final$convergence)` of datasets. The earlier retry strategy reached `r pcent(hybrid$convergence)` and had lower growth RMSE (`r fmt(retry_growth$rmse[2], 4)` versus `r fmt(ms_final$rmse, 4)`).
+**How well can fish sizes tell us about growth and survival?** Ridge correction helped recover estimates when the ordinary calculation stalled. In 1,000 simulations, requiring positive mortality cut the root mean square error in growth from ten starts by **`r pcent(1 - pos_final$rmse/ms_final$rmse)`**. Even so, one fit attributed a peak in the size counts to age 3 instead of age 2.
 
-In the original example, both engines estimated growth at **`r fmt(params$rust[1], 4)`** from 100 simulated hauls with a true growth rate of **15**. The corrected fit, convergence checks and standard errors took **`r fmt(checked[2])` ms in Rust** and **`r fmt(checked[1])` ms in RTMB**. The ordinary approximation led both optimizers to a ridge.
+**`r pos_final$n` fits passed.** Their 95% intervals captured true growth **`r pcent(pos_final$coverage)`** of the time. [See how the age mix changed](#sizes).
 
 :::
 
 ::: {.bridge-links}
 
-[Ten starting values](#multistart) [Retry before fallback](#retry) [Ordinary first](#fallback) [1,000 simulations](#simulations) [Corrected starting values](#warm-start) [Timing](#timing) [Growth profiles](#profiles) [Fit checks](#checks) [Why ridges form](#toy) [Run the comparison](#reproduce)
+[The problem](#example) [Conclusion](#conclusion) [Equations](#equations) [Positive mortality](#positive) [Ten starting values](#multistart) [Retry before fallback](#retry) [Ordinary first](#fallback) [1,000 simulations](#simulations) [Corrected starting values](#warm-start) [Timing](#timing) [Growth profiles](#profiles) [Fit checks](#checks) [Why ridges form](#toy) [Run the comparison](#reproduce)
 
 :::
+
+{{< include _example.qmd >}}
+
+{{< include _positive.qmd >}}
 
 {{< include _multistart.qmd >}}
 
@@ -227,7 +236,7 @@ The [paired simulations](#simulations) show how the change in the approximation 
 [Download the R and Rust source](ridge-rust.tar.gz) and extract it into a new folder. Install stable Rust and R with RTMB, TMB, digest, jsonlite, dplyr, tidyr and purrr. From that folder, run either study independently.
 
 ```bash
-bash run_simulations.sh  # 1,000 datasets, ten starts, retries, fallback rules and RTMB checks
+bash run_simulations.sh  # 1,000 datasets, ten starts with and without a mortality bound, retries and checks
 bash run.sh              # original timings, toy example and growth profiles
 ```
 
