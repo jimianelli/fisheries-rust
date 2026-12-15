@@ -6,3 +6,5 @@ bash build.sh
 Rscript --vanilla simulations.R
 Rscript --vanilla simulation_summary.R
 Rscript --vanilla check_simulations.R
+Rscript --vanilla warm_start.R
+Rscript --vanilla warm_summary.R

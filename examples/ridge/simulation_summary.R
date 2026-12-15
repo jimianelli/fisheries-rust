@@ -10,14 +10,8 @@ stopifnot(nrow(all_fits) == 4000, all(sort(unique(all_fits$id)) == 1:1000),
           all(table(all_fits$id, all_fits$method, all_fits$start_factor) == 1),
           n_distinct(all_fits$hash) == 1000,
           nrow(distinct(all_fits, id, hash, fish, occupied)) == 1000)
-independent <- all_fits |>
-  mutate(pass_check = coalesce(error, "") == "" & !is.na(code) & code == 0 &
-           is.finite(nll) & abs(optimizer_nll - initial_nll) < 1e-6 &
-           gradient < 1e-4 & inner_gradient < 1e-8 &
-           min_eigen > 0 & asymmetry < 1e-3 &
-           if_all(starts_with("se_"), ~ is.finite(.x) & .x > 0) &
-           if_all(all_of(names(truth)), is.finite))
-stopifnot(identical(independent$pass_check, all_fits$passed))
+source("check_fits.R")
+check_fits(all_fits)
 all_fits <- all_fits |>
   group_by(start_factor, id) |> mutate(both = all(passed)) |> ungroup()
 

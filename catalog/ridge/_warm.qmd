@@ -1,0 +1,81 @@
+## Can corrected estimates help ordinary Laplace converge? {#warm-start}
+
+**Starting from the five corrected estimates raised convergence from `r pcent(main$convergence[1])` to `r pcent(fixed_result$convergence)`.** The new start recovered `r fixed_result$gained` failures and lost `r fixed_result$lost` earlier successes. That leaves `r fixed_result$gained - fixed_result$lost` additional successes in 1,000 simulations, a gain of `r fmt(100*fixed_result$delta)` percentage points (paired Monte Carlo SE `r fmt(100*fixed_result$delta_mcse, 2)` points).
+
+We refitted ordinary Laplace on the same 1,000 count matrices. **Fixed only** starts the five parameters at their ridge-corrected estimates and the 400 haul effects at zero. **Fixed + haul** also carries over the fitted haul effects as initial guesses. Both refits re-estimate the haul effects and use the ordinary likelihood, gradient and standard errors. The **corrected fit** row shows the model that supplied the starts.
+
+```{r}
+#| label: tbl-warm-growth
+#| tbl-cap: "Growth across 1,000 datasets per strategy. Bias, RMSE and 95% interval coverage use each strategy’s passing fits."
+start_table(start_growth[1:4, ], growth_only = TRUE)
+```
+
+Carrying over the haul effects raised convergence to **`r pcent(mode_result$convergence)`**. Relative to the original start, this recovered `r mode_result$gained` fits and lost `r mode_result$lost`. The paired gain was `r fmt(100*mode_result$delta)` percentage points (SE `r fmt(100*mode_result$delta_mcse, 2)` points). Most ordinary fits still failed the [same numerical checks](#simulations). The gain from the five fixed effects alone was about one Monte Carlo standard error, so the size of that gain remains uncertain.
+
+### Accuracy on matched datasets
+
+On the **`r fixed_result$retained` datasets** where the original and fixed-only starts both passed, growth RMSE changed from `r fmt(matched_fixed$rmse[1], 5)` to `r fmt(matched_fixed$rmse[2], 5)`. For every parameter, the two starts covered the true value on exactly the same datasets. Coverage was lowest for the log SD of log weights at **`r pcent(start_rows("BothFixed") |> filter(parameter == "logsdw", strategy == "Fixed") |> pull(coverage))`**, well below the 95% target.
+
+::: {.panel-tabset}
+
+#### Fixed only
+
+The original and fixed-only starts each covered the true growth rate on **`r matched_fixed$covered[1]` of `r fixed_result$retained`** shared fits.
+
+```{r}
+#| label: tbl-warm-fixed
+#| tbl-cap: "Ordinary Laplace from two starting vectors on the same datasets."
+start_table(start_rows("BothFixed"))
+```
+
+#### Fixed + haul
+
+Both starts passed on **`r mode_result$retained` datasets**. The original growth intervals covered the truth `r matched_modes$covered[1]` times. Carrying over all estimates covered it `r matched_modes$covered[2]` times.
+
+```{r}
+#| label: tbl-warm-modes
+#| tbl-cap: "Original start compared with carrying over the fixed effects and haul effects."
+start_table(start_rows("BothModes"))
+```
+
+#### All four passed
+
+These **`r shared_n` datasets** passed with all three ordinary starts and the corrected model. This comparison holds the set of datasets fixed across all four rows for each parameter.
+
+```{r}
+#| label: tbl-warm-shared
+#| tbl-cap: "All four fits on the common subset."
+start_table(start_rows("AllFour"))
+```
+
+#### All passing fits
+
+Each strategy uses its own passing datasets. Differences reflect both the estimates and which datasets passed. The sample sizes match the growth table above.
+
+```{r}
+#| label: tbl-warm-accepted
+#| tbl-cap: "All passing fits by strategy."
+start_table(start_rows("Accepted"))
+```
+
+:::
+
+### What if we retry only the failures?
+
+Keeping each successful original fit and retrying only the `r 1000 - main$accepted[1]` failures would raise ordinary convergence to **`r pcent(start_growth$n[5]/1000)`** with the fixed effects or **`r pcent(start_growth$n[6]/1000)`** with both sets of effects. These results combine the recorded attempts in that order. Each dataset contributes at most one estimate.
+
+```{r}
+#| label: tbl-warm-retry
+#| tbl-cap: "Growth with a second attempt after failure. Retry fixed uses the five corrected estimates. Retry both also uses the fitted haul effects."
+start_table(start_growth[c(1, 5, 6), ], growth_only = TRUE)
+```
+
+::: {.callout-note collapse="true"}
+## Starting values and failed attempts
+
+The corrected run began at 1.4 times the generating vector. It supplied `r sum(refit_fixed$source == "Passed")` passing vectors and `r sum(refit_fixed$source == "Finite endpoint")` finite vectors that missed the convergence checks. We used the latter only as starting guesses. Every passing refit came from a passing corrected fit. Dataset `r refit_fixed$id[refit_fixed$source == "Fallback"]` had no finite corrected vector. Both refits repeated the original start, failed and stayed in the denominator.
+
+With fixed effects alone, `r fixed_result$failed_code` optimizer codes indicated failure, `r fixed_result$failed_gradient` further fits missed the gradient threshold and one had a numerical error. With haul effects included, these counts were `r mode_result$failed_code`, `r mode_result$failed_gradient` and `r mode_result$failed_error`. Among passing refits the largest absolute outer gradient was `r sprintf("%.3e", max(fixed_result$max_gradient, mode_result$max_gradient))` and the smallest Hessian eigenvalue was `r fmt(min(fixed_result$min_eigen, mode_result$min_eigen), 2)`. These checks establish local convergence.
+:::
+
+[Parameter results and retries](warm-metrics.csv) · [Convergence and paired changes](warm-convergence.csv) · [All 2,000 refits and starting values](warm-fits.csv) · [Source and reproduction](#reproduce)

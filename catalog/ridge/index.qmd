@@ -56,6 +56,7 @@ stopifnot(nrow(fits) == 32, all(table(fits$engine, fits$method, fits$run) == 1),
 fmt <- function(x, n=1) formatC(x, digits=n, format="f", big.mark=",")
 sci <- function(x) sprintf("%.2g", x)
 source("simulation.R")
+source("warm.R")
 med <- function(d, field) {
   v <- tapply(d[[field]], d$engine, median)
   unname(v[c("RTMB", "Rust")])
@@ -95,6 +96,7 @@ time_table <- function(tab, label) {
   .bridge-story .panel-tabset .nav-link {padding: .5rem; font-size: .9rem;}
 }
 @media(max-width: 375px) {
+  .bridge-story :is(#tbl-simulation-counts, #tbl-warm-growth, #tbl-warm-retry) .gt_table {font-size: 12px!important;}
   .bridge-story .panel-tabset .gt_table {font-size: 11px!important;}
   .bridge-story .panel-tabset .gt_table :is(td,th):first-child {overflow-wrap: anywhere;}
 }
@@ -108,7 +110,7 @@ time_table <- function(tab, label) {
 
 # Ridge-corrected Laplace {#ridge .unlisted .unnumbered}
 
-In 1,000 simulations, ridge correction raised convergence from **`r pcent(main$convergence[1])` to `r pcent(main$convergence[2])`**. On the datasets where both fits passed, ordinary Laplace estimated growth more accurately.
+In 1,000 simulations, ridge correction raised convergence from **`r pcent(main$convergence[1])` to `r pcent(main$convergence[2])`**. On the datasets where both fits passed, ordinary Laplace estimated growth more accurately. Starting ordinary Laplace at the corrected estimates raised its convergence rate to **`r pcent(fixed_result$convergence)`**.
 
 In the original example, both engines estimated growth at **`r fmt(params$rust[1], 4)`** from 100 simulated hauls with a true growth rate of **15**. The corrected fit, convergence checks and standard errors took **`r fmt(checked[2])` ms in Rust** and **`r fmt(checked[1])` ms in RTMB**. The ordinary approximation led both optimizers to a ridge.
 
@@ -116,11 +118,13 @@ In the original example, both engines estimated growth at **`r fmt(params$rust[1
 
 ::: {.bridge-links}
 
-[1,000 simulations](#simulations) [Timing](#timing) [Growth profiles](#profiles) [Fit checks](#checks) [Why ridges form](#toy) [Run the comparison](#reproduce)
+[1,000 simulations](#simulations) [Corrected starting values](#warm-start) [Timing](#timing) [Growth profiles](#profiles) [Fit checks](#checks) [Why ridges form](#toy) [Run the comparison](#reproduce)
 
 :::
 
 {{< include _simulations.qmd >}}
+
+{{< include _warm.qmd >}}
 
 ## Timing {#timing}
 
@@ -210,7 +214,7 @@ The [paired simulations](#simulations) show how the change in the approximation 
 [Download the R and Rust source](ridge-rust.tar.gz) and extract it into a new folder. Install stable Rust and R with RTMB, TMB, digest, jsonlite, dplyr, tidyr and purrr. From that folder, run either study independently.
 
 ```bash
-bash run_simulations.sh  # 1,000 pairs, starting-value sensitivity and RTMB checks
+bash run_simulations.sh  # 1,000 datasets, corrected starts and RTMB checks
 bash run.sh              # original timings, toy example and growth profiles
 ```
 

@@ -2796,7 +2796,7 @@ opacity: .56;
         <p>On 80 shared test points, Rust evaluated the objective and all 1,032 derivatives 6.9× faster than RTMB. Compare the full fits and see why the female trawl selectivity peak is hard to estimate.</p>
       </div>
     </article>
-    <article id="ridge" class="project" data-category="methods" data-keywords="RTMB to Rust benchmark convergence bias RMSE interval coverage paired simulations ridge.correct RCTerm Laplace approximation growth random effects Poisson mixture fish size length distribution Kasper Kristensen">
+    <article id="ridge" class="project" data-category="methods" data-keywords="RTMB to Rust benchmark convergence bias RMSE interval coverage paired simulations warm start corrected starting values haul effects retry ridge.correct RCTerm Laplace approximation growth random effects Poisson mixture fish size length distribution Kasper Kristensen">
       <div class="project-about">
         <div class="project-title">
           <svg class="project-mark" viewbox="0 0 64 64" width="56" height="56" aria-hidden="true" focusable="false">
@@ -2806,8 +2806,9 @@ opacity: .56;
           <div><p class="eyebrow">Fish size · RTMB → Rust</p><h2 class="anchored">Ridge-corrected Laplace</h2></div>
         </div>
         <ul class="stack-tags" aria-label="Ridge correction implementation"><li>RTMB reference</li><li>Native Rust</li></ul>
-        <p>Compare bias, RMSE and 95% interval coverage in 1,000 paired simulations. Rust ran the original corrected fit and uncertainty calculation 22.7× faster than RTMB.</p>
+        <p>Across 1,000 simulations, ridge correction raised convergence from 33.7% to 98.4%. On 335 shared fits, growth coverage fell from 97.0% to 86.6%. Rust ran the original corrected fit with standard errors 22.7× faster than RTMB.</p>
         <div class="project-links">
+          <a href="./ridge/index.html#warm-start">Corrected starting values</a>
           <a href="./ridge/index.html#simulations">1,000 simulations</a>
           <a href="./ridge/index.html">Fish-size example</a>
           <a href="./ridge/index.html#timing">Timing</a>
@@ -2816,8 +2817,9 @@ opacity: .56;
         </div>
       </div>
       <div class="project-evidence">
-        <h3 class="anchored">What’s been tested</h3>
-        <p>Ridge correction raised convergence from 33.7% to 98.4%. On the 335 datasets where both methods passed, growth coverage fell from 97.0% to 86.6%.</p>
+        <h3 class="anchored">Starting ordinary Laplace at corrected estimates</h3>
+        <p>Convergence rose from 33.7% to 35.0% with the five estimates and to 37.3% with haul effects too.</p>
+        <p>On 275 shared fits, the five estimates moved growth bias from +0.00033 to +0.00020 and RMSE from 0.08803 to 0.08796. Both starts gave 96.7% coverage.</p>
       </div>
     </article>
   </div>

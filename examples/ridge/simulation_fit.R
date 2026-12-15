@@ -31,8 +31,12 @@ diagnose <- function(obj, p, init) {
        modes = z$modes, H = H, asym = asym, min_eigen = mineig, se = se, valid = valid)
 }
 
-fit_sample <- function(y, corrected, start) {
+fit_sample <- function(y, corrected, start, initial_modes = NULL, retain_modes = FALSE) {
   obj <- rust_model(corrected, y)
+  if (!is.null(initial_modes)) {
+    stopifnot(length(initial_modes) == 400L, all(is.finite(initial_modes)))
+    obj$reset(initial_modes)
+  }
   method <- if (corrected) "Corrected" else "Ordinary"
   errors <- warnings <- character()
   raw <- last <- opt <- NULL
@@ -71,7 +75,7 @@ fit_sample <- function(y, corrected, start) {
   if (is.null(last)) last <- list(p = opt$par, nll = NA_real_, mg = NA_real_, inner = NA_real_,
                                   min_eigen = NA_real_, asym = NA_real_, se = empty)
   named <- function(x, prefix) as.list(setNames(x, paste0(prefix, names(truth))))
-  data.frame(method, code = opt$convergence, message = opt$message, iterations = opt$iterations,
+  row <- data.frame(method, code = opt$convergence, message = opt$message, iterations = opt$iterations,
              warnings = length(warnings), warning_text = paste(unique(warnings), collapse = " | "),
              error = paste(errors, collapse = " | "), optimizer_nll = opt$objective,
              initial_nll = raw$nll, initial_gradient = raw$mg, newton_steps = steps,
@@ -79,6 +83,8 @@ fit_sample <- function(y, corrected, start) {
              min_eigen = last$min_eigen, asymmetry = last$asym,
              passed = reason == "Passed", reason, named(opt$par, "initial_"),
              named(last$p, ""), named(last$se, "se_"), row.names = NULL)
+  # The best cached mode can predate the last Newton refinement.
+  if (retain_modes) list(row = row, modes = last$modes) else row
 }
 
 simulate_pair <- function(id) {

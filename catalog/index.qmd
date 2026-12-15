@@ -13,6 +13,14 @@ ridge_ms <- tapply(1000 * ridge$checked_s, ridge$engine, median)
 ridge_ratio <- sprintf("%.1f", ridge_ms["RTMB"] / ridge_ms["Rust"])
 rc_study <- subset(read.csv("ridge/sim-convergence.csv"), start_factor == 1.4)
 rc_rate <- setNames(sprintf("%.1f%%", rc_study$convergence * 100), rc_study$method)
+rc_starts <- read.csv("ridge/warm-convergence.csv")
+rc_warm <- setNames(sprintf("%.1f%%", rc_starts$convergence * 100), rc_starts$strategy)
+stopifnot(all(rc_starts$attempts == 1000), all(c("Fixed","Modes") %in% names(rc_warm)),
+          all(rc_warm[names(rc_rate)] == rc_rate))
+rc_pair <- subset(read.csv("ridge/warm-metrics.csv"), sample == "BothFixed" & parameter == "g")
+rc_pair <- rc_pair[match(c("Ordinary", "Fixed"), rc_pair$strategy), ]
+stopifnot(nrow(rc_pair) == 2, all(rc_pair$n == rc_starts$retained[rc_starts$strategy == "Fixed"]),
+          length(unique(rc_pair$covered)) == 1)
 rc_n <- unique(rc_study$both_passed)
 rc_growth <- subset(read.csv("ridge/sim-metrics.csv"), start_factor == 1.4 & sample == "Both" & parameter == "g")
 rc_cov <- setNames(sprintf("%.1f%%", rc_growth$coverage * 100), rc_growth$method)
@@ -183,7 +191,7 @@ stopifnot(all(rc_study$attempts == 1000), length(rc_n) == 1L, all(rc_growth$n ==
         <p>On 80 shared test points, Rust evaluated the objective and all 1,032 derivatives 6.9× faster than RTMB. Compare the full fits and see why the female trawl selectivity peak is hard to estimate.</p>
       </div>
     </article>
-    <article id="ridge" class="project" data-category="methods" data-keywords="RTMB to Rust benchmark convergence bias RMSE interval coverage paired simulations ridge.correct RCTerm Laplace approximation growth random effects Poisson mixture fish size length distribution Kasper Kristensen">
+    <article id="ridge" class="project" data-category="methods" data-keywords="RTMB to Rust benchmark convergence bias RMSE interval coverage paired simulations warm start corrected starting values haul effects retry ridge.correct RCTerm Laplace approximation growth random effects Poisson mixture fish size length distribution Kasper Kristensen">
       <div class="project-about">
         <div class="project-title">
           <svg class="project-mark" viewBox="0 0 64 64" width="56" height="56" aria-hidden="true" focusable="false">
@@ -193,8 +201,9 @@ stopifnot(all(rc_study$attempts == 1000), length(rc_n) == 1L, all(rc_growth$n ==
           <div><p class="eyebrow">Fish size · RTMB → Rust</p><h2>Ridge-corrected Laplace</h2></div>
         </div>
         <ul class="stack-tags" aria-label="Ridge correction implementation"><li>RTMB reference</li><li>Native Rust</li></ul>
-        <p>Compare bias, RMSE and 95% interval coverage in 1,000 paired simulations. Rust ran the original corrected fit and uncertainty calculation `r ridge_ratio`× faster than RTMB.</p>
+        <p>Across 1,000 simulations, ridge correction raised convergence from `r rc_rate["Ordinary"]` to `r rc_rate["Corrected"]`. On `r rc_n` shared fits, growth coverage fell from `r rc_cov["Ordinary"]` to `r rc_cov["Corrected"]`. Rust ran the original corrected fit with standard errors `r ridge_ratio`× faster than RTMB.</p>
         <div class="project-links">
+          <a href="./ridge/index.html#warm-start">Corrected starting values</a>
           <a href="./ridge/index.html#simulations">1,000 simulations</a>
           <a href="./ridge/index.html">Fish-size example</a>
           <a href="./ridge/index.html#timing">Timing</a>
@@ -203,8 +212,9 @@ stopifnot(all(rc_study$attempts == 1000), length(rc_n) == 1L, all(rc_growth$n ==
         </div>
       </div>
       <div class="project-evidence">
-        <h3>What’s been tested</h3>
-        <p>Ridge correction raised convergence from `r rc_rate["Ordinary"]` to `r rc_rate["Corrected"]`. On the `r rc_n` datasets where both methods passed, growth coverage fell from `r rc_cov["Ordinary"]` to `r rc_cov["Corrected"]`.</p>
+        <h3>Starting ordinary Laplace at corrected estimates</h3>
+        <p>Convergence rose from `r rc_rate["Ordinary"]` to `r rc_warm["Fixed"]` with the five estimates and to `r rc_warm["Modes"]` with haul effects too.</p>
+        <p>On `r rc_pair$n[1]` shared fits, the five estimates moved growth bias from `r sprintf("%+.5f", rc_pair$bias[1])` to `r sprintf("%+.5f", rc_pair$bias[2])` and RMSE from `r sprintf("%.5f", rc_pair$rmse[1])` to `r sprintf("%.5f", rc_pair$rmse[2])`. Both starts gave `r sprintf("%.1f%%", 100 * rc_pair$coverage[1])` coverage.</p>
       </div>
     </article>
   </div>
