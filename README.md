@@ -6,10 +6,11 @@ The private wiki brings together [sdmRust](https://github.com/jimianelli/fisheri
 
 ## Project catalog
 
-The [ridge-corrected Laplace example](https://jimianelli.github.io/fisheries-rust/ridge/) compares RTMB and [native Rust](examples/ridge/README.md) on a simulated fish-size distribution. Refresh its two profiles, checks and timings from the repository root. The catalog tile reads the new fit times directly.
+The [ridge-corrected Laplace example](https://jimianelli.github.io/fisheries-rust/ridge/) compares RTMB and [native Rust](examples/ridge/README.md) on a simulated fish-size distribution. Refresh its two profiles, checks and timings from the repository root. The catalog tile reads the fit times and 1,000-pair simulation results directly. The two runners can be refreshed independently when their other results are already available in examples/ridge/results/.
 
 ```sh
 bash examples/ridge/run.sh
+bash examples/ridge/run_simulations.sh
 bash scripts/package_ridge.sh
 quarto render catalog
 cp catalog/_site/index.html index.html

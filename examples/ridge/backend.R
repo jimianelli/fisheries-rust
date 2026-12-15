@@ -1,7 +1,7 @@
 dyn.load("build/ridge.so")
-rust_model <- function(corrected) {
-  stopifnot(identical(dim(counts), c(100L, 100L)), all(counts >= 0))
-  y <- as.double(counts)
+rust_model <- function(corrected, data = counts) {
+  stopifnot(identical(dim(data), c(100L, 100L)), all(is.finite(data)), all(data >= 0))
+  y <- as.double(data)
   offset <- sum(lgamma(y + 1))
   best <- Inf
   u <- double(400)

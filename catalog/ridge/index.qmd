@@ -1,6 +1,6 @@
 ---
 title: "Ridge-corrected Laplace in RTMB and Rust"
-description: "Compare growth profiles, convergence checks and computation times for a four-age fish-size model with 400 random effects."
+description: "Compare convergence, bias, RMSE and 95% coverage across 1,000 paired simulations, then explore the growth profiles and RTMB versus Rust timings."
 title-block-style: none
 lightbox: true
 format:
@@ -55,6 +55,7 @@ stopifnot(nrow(fits) == 32, all(table(fits$engine, fits$method, fits$run) == 1),
           all(toyfit$hessian > 0))
 fmt <- function(x, n=1) formatC(x, digits=n, format="f", big.mark=",")
 sci <- function(x) sprintf("%.2g", x)
+source("simulation.R")
 med <- function(d, field) {
   v <- tapply(d[[field]], d$engine, median)
   unname(v[c("RTMB", "Rust")])
@@ -88,6 +89,14 @@ time_table <- function(tab, label) {
 @media(max-width: 700px) {
   .bridge-story .gt_table {font-size: 13px!important;}
   .bridge-story .gt_table :is(td,th) {padding-inline: 3px!important; white-space: normal!important;}
+  .bridge-story .panel-tabset .tab-content {padding-inline: .25rem;}
+  .bridge-story .panel-tabset .gt_table {font-size: 12px!important; font-variant-numeric: tabular-nums;}
+  .bridge-story .panel-tabset .gt_table :is(td,th) {padding-inline: 2px!important;}
+  .bridge-story .panel-tabset .nav-link {padding: .5rem; font-size: .9rem;}
+}
+@media(max-width: 375px) {
+  .bridge-story .panel-tabset .gt_table {font-size: 11px!important;}
+  .bridge-story .panel-tabset .gt_table :is(td,th):first-child {overflow-wrap: anywhere;}
 }
 </style>
 
@@ -99,15 +108,19 @@ time_table <- function(tab, label) {
 
 # Ridge-corrected Laplace {#ridge .unlisted .unnumbered}
 
-Both engines estimated growth at **`r fmt(params$rust[1], 4)`** from 100 simulated hauls with a true growth rate of **15**. The corrected fit, convergence checks and standard errors took **`r fmt(checked[2])` ms in Rust** and **`r fmt(checked[1])` ms in RTMB**. The ordinary approximation led both optimizers to a ridge.
+In 1,000 simulations, ridge correction raised convergence from **`r pcent(main$convergence[1])` to `r pcent(main$convergence[2])`**. On the datasets where both fits passed, ordinary Laplace estimated growth more accurately.
+
+In the original example, both engines estimated growth at **`r fmt(params$rust[1], 4)`** from 100 simulated hauls with a true growth rate of **15**. The corrected fit, convergence checks and standard errors took **`r fmt(checked[2])` ms in Rust** and **`r fmt(checked[1])` ms in RTMB**. The ordinary approximation led both optimizers to a ridge.
 
 :::
 
 ::: {.bridge-links}
 
-[Timing](#timing) [Growth profiles](#profiles) [Fit checks](#checks) [Why ridges form](#toy) [Run the comparison](#reproduce)
+[1,000 simulations](#simulations) [Timing](#timing) [Growth profiles](#profiles) [Fit checks](#checks) [Why ridges form](#toy) [Run the comparison](#reproduce)
 
 :::
+
+{{< include _simulations.qmd >}}
 
 ## Timing {#timing}
 
@@ -190,17 +203,18 @@ toy_plot(toy, toyfit$critical[1], toyfit$theta[1], toyfit$nll[1])
 
 The correction keeps the Gaussian prior curvature and sets negative curvature from each observation to zero when computing the Laplace determinant. The original joint likelihood still determines the random-effect mode. Both engines estimated **θ = `r fmt(toyfit$theta[1], 6)`** after correction, against a simulated value of 1.
 
-The correction changes the approximation. Agreement on one simulation establishes numerical consistency for this example. Evaluating bias and interval coverage requires repeated simulations.
+The [paired simulations](#simulations) show how the change in the approximation affects bias and interval coverage in the fish-size model.
 
 ## Run the comparison {#reproduce}
 
-[Download the R and Rust source](ridge-rust.tar.gz) and extract it into a new folder. With stable Rust, R, RTMB, TMB, digest and jsonlite installed, run the following command from that folder.
+[Download the R and Rust source](ridge-rust.tar.gz) and extract it into a new folder. Install stable Rust and R with RTMB, TMB, digest, jsonlite, dplyr, tidyr and purrr. From that folder, run either study independently.
 
 ```bash
-bash run.sh
+bash run_simulations.sh  # 1,000 pairs, starting-value sensitivity and RTMB checks
+bash run.sh              # original timings, toy example and growth profiles
 ```
 
-The benchmark used `r m$R`, RTMB `r m$RTMB`, TMB `r m$TMB` and `r m$compiler`. The vignette supplies the model and seeds. We regenerated the profiles, tightened the inner gradient target to 10⁻¹¹ and disabled early stopping based on small changes in the inner objective. The starting vector is 1.4 times the simulation parameters on the fitted scale.
+The benchmark used `r m$R`, RTMB `r m$RTMB`, TMB `r m$TMB` and `r m$compiler`. The vignette supplies the model and seeds. We regenerated the profiles, tightened the inner gradient target to 10⁻¹¹ and disabled early stopping based on small changes in the inner objective. The original starting vector is 1.4 times the simulation parameters on the fitted scale.
 
 Download the [fit logs](fits.csv), [evaluation times](timings.csv), [shared test points](checks.csv), [parameter estimates](parameters.csv), [inner checks](modes.csv), [derivative checks](derivatives.csv), [growth profiles](profiles.csv), [toy curves](toy.csv), [toy fits](toy-fit.csv) or [run metadata](metrics.json).
 

@@ -6,6 +6,7 @@ mkdir -p "$target"
 cd examples/ridge
 export COPYFILE_DISABLE=1
 tar -czf "$target/ridge-rust.tar.gz" README.md LICENSE .gitignore lib.rs spectral.rs toy.rs \
-  run.sh build.sh reference.R backend.R toy.R fit.R benchmark.R profile.R profiles.R
+  run.sh build.sh reference.R backend.R toy.R fit.R benchmark.R profile.R profiles.R \
+  run_simulations.sh simulate.rs simulation_fit.R simulations.R simulation_summary.R check_simulations.R
 cp results/{fits,parameters,modes,checks,timings,derivatives,profiles,toy,toy-fit}.csv \
-   results/metrics.json "$target/"
+   results/sim-{fits,start,convergence,metrics,paired,checks}.csv results/metrics.json "$target/"

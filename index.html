@@ -2796,7 +2796,7 @@ opacity: .56;
         <p>On 80 shared test points, Rust evaluated the objective and all 1,032 derivatives 6.9× faster than RTMB. Compare the full fits and see why the female trawl selectivity peak is hard to estimate.</p>
       </div>
     </article>
-    <article id="ridge" class="project" data-category="methods" data-keywords="RTMB to Rust benchmark ridge.correct RCTerm Laplace approximation growth random effects Poisson mixture fish size length distribution Kasper Kristensen">
+    <article id="ridge" class="project" data-category="methods" data-keywords="RTMB to Rust benchmark convergence bias RMSE interval coverage paired simulations ridge.correct RCTerm Laplace approximation growth random effects Poisson mixture fish size length distribution Kasper Kristensen">
       <div class="project-about">
         <div class="project-title">
           <svg class="project-mark" viewbox="0 0 64 64" width="56" height="56" aria-hidden="true" focusable="false">
@@ -2806,8 +2806,9 @@ opacity: .56;
           <div><p class="eyebrow">Fish size · RTMB → Rust</p><h2 class="anchored">Ridge-corrected Laplace</h2></div>
         </div>
         <ul class="stack-tags" aria-label="Ridge correction implementation"><li>RTMB reference</li><li>Native Rust</li></ul>
-        <p>See how a ridge in the likelihood disrupts growth estimates from 100 simulated hauls and how the correction changes the fit.</p>
+        <p>Compare bias, RMSE and 95% interval coverage in 1,000 paired simulations. Rust ran the original corrected fit and uncertainty calculation 22.7× faster than RTMB.</p>
         <div class="project-links">
+          <a href="./ridge/index.html#simulations">1,000 simulations</a>
           <a href="./ridge/index.html">Fish-size example</a>
           <a href="./ridge/index.html#timing">Timing</a>
           <a href="./ridge/index.html#profiles">Growth profiles</a>
@@ -2816,7 +2817,7 @@ opacity: .56;
       </div>
       <div class="project-evidence">
         <h3 class="anchored">What’s been tested</h3>
-        <p>Both engines estimated growth at 14.9401 against a simulated value of 15. Rust ran the corrected fit and uncertainty calculation 22.7× faster. Both ordinary fits failed the gradient check.</p>
+        <p>Ridge correction raised convergence from 33.7% to 98.4%. On the 335 datasets where both methods passed, growth coverage fell from 97.0% to 86.6%.</p>
       </div>
     </article>
   </div>

@@ -1,0 +1,89 @@
+## 1,000 paired simulations {#simulations}
+
+**The correction produced `r diff(main$accepted)` more passing fits per 1,000 attempts.** On the `r common` datasets where both methods passed, the corrected estimates had higher root mean square error (RMSE) for all five parameters. Their 95% growth intervals contained the true value `r pcent(paired_growth$coverage[2])` of the time, compared with `r pcent(paired_growth$coverage[1])` for ordinary Laplace.
+
+Rust generated 1,000 independent datasets with the same four ages, 100 hauls and 100 size classes as the example. Each pair of fits used identical counts, zero initial log weights and the vignette’s starting vector. Rust evaluated both likelihoods and gradients. R’s `nlminb` optimized the same five parameters in each fit.
+
+### How often did the growth interval include the true value?
+
+```{r}
+#| label: tbl-simulation-counts
+#| tbl-cap: "Growth intervals across 1,000 attempts per method. Coverage divides the number containing the true growth rate of 15 by the number of fits that passed."
+main |>
+  transmute(method, code_zero, accepted, covered = growth$covered, coverage = pcent(growth$coverage)) |>
+  gt() |> cols_label(method = "Laplace", code_zero = "Optimizer code 0", accepted = "Passed checks",
+                     covered = "Included 15", coverage = "Coverage") |>
+  cols_align("right", columns = coverage) |> sim_style()
+```
+
+Across all 1,000 attempts, **`r growth$covered[2]` corrected fits** returned an interval containing the true growth rate, compared with **`r growth$covered[1]` ordinary fits**. Only the corrected fit passed on `r main$accepted[2] - common` datasets. Only ordinary Laplace passed on `r main$accepted[1] - common`, and both failed on `r 1000 - sum(main$accepted) + common`. The two coverage percentages above describe different sets of successful fits.
+
+### Accuracy on the same datasets
+
+The largest coverage shortfall occurred for the log standard deviation of haul log weights. The corrected intervals contained its true value only **`r pcent(joint$coverage[joint$parameter == "logsdw" & joint$method == "Corrected"])`** of the time on the shared subset. The correction also tended to overestimate mean log weight.
+
+```{r}
+#| label: fig-simulation-coverage
+#| fig-width: 8
+#| fig-height: 4.5
+#| fig-dpi: 160
+#| fig-alt: "On 335 shared datasets, corrected growth coverage is 86.6% versus 97.0% for ordinary Laplace. Coverage for log SD of log weights falls to 48.1% with correction."
+#| fig-cap: "Coverage on the datasets where both fits passed. The dashed line marks the nominal 95% target. Horizontal lines show Wilson 95% intervals for uncertainty from the finite number of simulations."
+coverage_plot(joint)
+```
+
+Bias is the average estimate minus the true value. RMSE gives extra weight to large errors. Coverage is the fraction of passing fits whose nominal 95% Wald interval included the true value. The tabs compare all five parameters on the fitted scale, using the same definitions.
+
+::: {.panel-tabset}
+
+#### Both methods passed
+
+Both methods used the **same `r common` datasets**. For growth, correction raised RMSE by `r fmt(gain$delta_rmse, 4)` (Monte Carlo SE `r fmt(gain$delta_rmse_mcse, 4)`) and reduced coverage by `r fmt(-100*gain$delta_coverage)` percentage points (SE `r fmt(100*gain$delta_coverage_mcse)`). This subset excludes most datasets where ordinary Laplace struggled.
+
+```{r}
+#| label: tbl-simulation-both
+#| tbl-cap: "Paired comparison on the common subset."
+sim_table(joint)
+```
+
+#### All passing fits
+
+Ordinary Laplace contributed **`r growth$n[1]` fits** and corrected Laplace contributed **`r growth$n[2]` fits**. These conditional results describe what each method returned when it passed the numerical checks.
+
+```{r}
+#| label: tbl-simulation-accepted
+#| tbl-cap: "All passing fits from the original starting values, with extreme estimates retained."
+sim_table(accepted)
+```
+
+#### Closer starting values
+
+The same 1,000 datasets were fitted again from 1.1 times the generating vector. **`r alt_growth$n[1]` ordinary fits** and **`r alt_growth$n[2]` corrected fits** passed. These results are a separate sensitivity analysis.
+
+```{r}
+#| label: tbl-simulation-start
+#| tbl-cap: "All passing fits from the closer starting values."
+sim_table(closer)
+```
+
+:::
+
+### Why two fits matter for growth
+
+Two corrected fits passed the local numerical checks yet accounted for **`r pcent(sum(extreme$share))` of the squared growth error** among the `r growth$n[2]` passing fits. Their growth estimates were `r fmt(extreme$g[1], 2)` and `r fmt(extreme$g[2], 2)`. The first also estimated biologically implausible negative mortality (`r fmt(extreme$z[1], 3)`). The vignette leaves mortality unconstrained.
+
+After finding these cases, we repeated both fits on every dataset with the closer start. The two growth estimates moved to `r fmt(extreme$new_g[1], 2)` and `r fmt(extreme$new_g[2], 2)`, each with a lower negative log likelihood. Corrected growth RMSE across passing fits fell from **`r fmt(growth$rmse[2], 4)` to `r fmt(alt_growth$rmse[2], 4)`**. Growth coverage remained below target at `r pcent(alt_growth$coverage[2])`. The main results retain the original fits.
+
+::: {.callout-note collapse="true"}
+## Convergence rules and simulation details
+
+Rust drew a new set of 400 Gaussian log weights and 10,000 Poisson counts for each seed from 260001 through 261000. The generating values were growth 15, total mortality 1, size SD per age 4, mean log weight 2 and SD of log weights 2. We fitted both SDs on the log scale. The main study started each fitted parameter at 1.4 times its generating value. The sensitivity used 1.1 times that vector. Each attempt used a fresh model object.
+
+Both methods required optimizer code zero, a finite repeatable objective, a maximum absolute fixed-effect gradient below 0.0001, an inner gradient below 10⁻⁸, a positive definite fixed-effect Hessian and finite positive standard errors. The Hessian used centered gradient differences with step 10⁻⁶ and maximum asymmetry below 0.001. Both methods allowed up to three Newton refinements after optimizer success. The Rust solver checks the original random-effect Hessian blocks by Cholesky factorization. These criteria establish local numerical convergence.
+
+Ordinary Laplace returned `r main$failed_code[1]` unsuccessful optimizer codes. The gradient check rejected `r main$failed_gradient[1]` additional ordinary fits and `r main$failed_gradient[2]` corrected fits. Both methods encountered a nonfinite gradient on the dataset with the most fish. Rejected trial points generated warnings in `r main$accepted_with_warning[1]` passing ordinary fits and `r main$accepted_with_warning[2]` passing corrected fits. The logs retain those warnings.
+
+We checked all 1,000 data hashes and compared both Rust likelihoods and gradients with RTMB at the generating vector on four datasets, including the two extreme cases. The largest absolute differences were `r sci(max(cross$nll_gap))` for the objective and `r sci(max(cross$gradient_gap))` for a derivative. This study tests one simulated sampling design and one set of generating parameters.
+:::
+
+[Parameter results](sim-metrics.csv) · [Paired differences](sim-paired.csv) · [Convergence](sim-convergence.csv) · [Main fit log](sim-fits.csv) · [Closer-start log](sim-start.csv) · [RTMB checks](sim-checks.csv)

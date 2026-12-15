@@ -2,6 +2,7 @@
 //! Hauls are independent given the five fixed parameters. Only the four
 //! log weights in the same haul can contribute to a count's Hessian.
 mod spectral;
+mod simulate;
 mod toy;
 use spectral::{Mat, Spectrum};
 use std::array::from_fn;
