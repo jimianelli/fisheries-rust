@@ -2809,7 +2809,7 @@ opacity: .56;
         <p>On 80 shared test points, Rust evaluated the objective and all 1,032 derivatives 6.9× faster than RTMB. Compare the full fits and see why the female trawl selectivity peak is hard to estimate.</p>
       </div>
     </article>
-    <article id="ridge" class="project" data-category="methods" data-keywords="RTMB to Rust benchmark convergence bias RMSE interval coverage paired simulations ordinary first fallback hybrid retry before fallback three-step uncorrected warm start corrected starting values haul effects retry ridge.correct RCTerm Laplace approximation growth random effects Poisson mixture fish size length distribution Kasper Kristensen">
+    <article id="ridge" class="project" data-category="methods" data-keywords="RTMB to Rust benchmark convergence bias RMSE interval coverage paired simulations multiple starting values multistart ten starts minimum negative log likelihood NLL ordinary first fallback hybrid retry before fallback three-step uncorrected warm start corrected starting values haul effects retry ridge.correct RCTerm Laplace approximation growth random effects Poisson mixture fish size length distribution Kasper Kristensen">
       <div class="project-about">
         <div class="project-title">
           <svg class="project-mark" viewbox="0 0 64 64" width="56" height="56" aria-hidden="true" focusable="false">
@@ -2821,6 +2821,7 @@ opacity: .56;
         <ul class="stack-tags" aria-label="Ridge correction implementation"><li>RTMB reference</li><li>Native Rust</li></ul>
         <p>Across 1,000 simulations, ridge correction raised convergence from 33.7% to 98.4%. On the 335 datasets where both methods passed, growth coverage fell from 97.0% to 86.6%. Rust ran the original corrected fit with standard errors 22.7× faster than RTMB.</p>
         <div class="project-links">
+          <a href="./ridge/index.html#multistart">Ten starting values</a>
           <a href="./ridge/index.html#retry">Retry before fallback</a>
           <a href="./ridge/index.html#fallback">Ordinary first</a>
           <a href="./ridge/index.html#warm-start">Corrected starting values</a>
@@ -2832,8 +2833,8 @@ opacity: .56;
         </div>
       </div>
       <div class="project-evidence">
-        <h3 class="anchored">Does a second ordinary fit help?</h3>
-        <p>After an ordinary failure, either use the corrected fit directly (Fallback) or try ordinary Laplace again from the corrected estimates first (Retry). Both returned 986 fits. The 75 successful retries lowered growth bias and gave 6 more intervals that covered the true growth rate.</p>
+        <h3 class="anchored">Ten starts recovered more fits</h3>
+        <p>Keeping the lowest negative log likelihood among passing ordinary fits gave 534 results. Ridge correction supplied 460 more. Compared with Retry, ten starts gained 8 fits and reduced average growth bias, but four large errors increased RMSE.</p>
         <p class="mt-2"><strong>Growth results among passing fits</strong></p>
         
 <table class="ridge-results caption-top table" aria-label="Convergence in 1,000 simulations and growth results among passing fits">
@@ -2875,10 +2876,18 @@ opacity: .56;
 <td>0.2023</td>
 <td>90.1%</td>
 </tr>
+<tr class="odd">
+<th data-quarto-table-cell-role="th" scope="row">10 starts</th>
+<td>99.4%</td>
+<td>+0.0129</td>
+<td>0.3551</td>
+<td>90.4%</td>
+</tr>
 </tbody>
 </table>
 
         <details><summary>Starting at corrected estimates</summary>
+        <p>Fallback takes the corrected fit after one ordinary failure. Retry first tries ordinary Laplace from the corrected estimates. The 75 successful retries improved growth coverage by 6 intervals.</p>
         <p>Convergence rose from 33.7% to 35.0% with the five estimates and to 37.3% with haul effects too.</p>
         <p>On 275 shared fits, the five estimates moved growth bias from +0.00033 to +0.00020 and RMSE from 0.08803 to 0.08796. Both starts gave 96.7% coverage.</p>
         </details>

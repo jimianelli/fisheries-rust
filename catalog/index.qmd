@@ -22,12 +22,16 @@ rc_pair <- rc_pair[match(c("Ordinary", "Fixed"), rc_pair$strategy), ]
 stopifnot(nrow(rc_pair) == 2, all(rc_pair$n == rc_starts$retained[rc_starts$strategy == "Fixed"]),
           length(unique(rc_pair$covered)) == 1)
 rc_sequence <- read.csv("ridge/sequence-metrics.csv")
-rc_policy <- subset(rc_sequence, sample == "Accepted" & parameter == "g")
+rc_policy <- subset(read.csv("ridge/multistart-metrics.csv"), sample == "Accepted" & parameter == "g")
+rc_path <- tail(read.csv("ridge/multistart-path.csv"), 1)
 rc_swaps <- subset(rc_sequence, sample == "ChangedRetry" & parameter == "g" & method == "Retry")
-rc_policy <- rc_policy[match(c("Ordinary", "Corrected", "Fallback", "Retry"), rc_policy$method), ]
-stopifnot(nrow(rc_swaps) == 1, rc_policy$n[3] == rc_policy$n[4],
+rc_policy <- rc_policy[match(c("Ordinary", "Corrected", "Fallback", "Retry", "Multi"), rc_policy$method), ]
+stopifnot(rc_path$starts == 10, rc_path$accepted == rc_policy$n[5],
+          abs(rc_path$rmse - rc_policy$rmse[5]) < 1e-10,
+          nrow(rc_swaps) == 1, rc_policy$n[3] == rc_policy$n[4],
           all(rc_policy$attempts == 1000), all(rc_policy$n == 1000 * rc_policy$convergence),
           all(rc_policy$n[1:2] == rc_study$accepted[match(rc_policy$method[1:2], rc_study$method)]))
+rc_policy$method[5] <- "10 starts"
 rc_rows <- with(rc_policy, paste(sprintf(
   '<tr><th scope="row">%s</th><td>%.1f%%</td><td>%+.4f</td><td>%.4f</td><td>%.1f%%</td></tr>',
   method, 100*convergence, bias, rmse, 100*coverage), collapse = ""))
@@ -214,7 +218,7 @@ stopifnot(all(rc_study$attempts == 1000), length(rc_n) == 1L, all(rc_growth$n ==
         <p>On 80 shared test points, Rust evaluated the objective and all 1,032 derivatives 6.9× faster than RTMB. Compare the full fits and see why the female trawl selectivity peak is hard to estimate.</p>
       </div>
     </article>
-    <article id="ridge" class="project" data-category="methods" data-keywords="RTMB to Rust benchmark convergence bias RMSE interval coverage paired simulations ordinary first fallback hybrid retry before fallback three-step uncorrected warm start corrected starting values haul effects retry ridge.correct RCTerm Laplace approximation growth random effects Poisson mixture fish size length distribution Kasper Kristensen">
+    <article id="ridge" class="project" data-category="methods" data-keywords="RTMB to Rust benchmark convergence bias RMSE interval coverage paired simulations multiple starting values multistart ten starts minimum negative log likelihood NLL ordinary first fallback hybrid retry before fallback three-step uncorrected warm start corrected starting values haul effects retry ridge.correct RCTerm Laplace approximation growth random effects Poisson mixture fish size length distribution Kasper Kristensen">
       <div class="project-about">
         <div class="project-title">
           <svg class="project-mark" viewBox="0 0 64 64" width="56" height="56" aria-hidden="true" focusable="false">
@@ -226,6 +230,7 @@ stopifnot(all(rc_study$attempts == 1000), length(rc_n) == 1L, all(rc_growth$n ==
         <ul class="stack-tags" aria-label="Ridge correction implementation"><li>RTMB reference</li><li>Native Rust</li></ul>
         <p>Across 1,000 simulations, ridge correction raised convergence from `r rc_rate["Ordinary"]` to `r rc_rate["Corrected"]`. On the `r rc_n` datasets where both methods passed, growth coverage fell from `r rc_cov["Ordinary"]` to `r rc_cov["Corrected"]`. Rust ran the original corrected fit with standard errors `r ridge_ratio`× faster than RTMB.</p>
         <div class="project-links">
+          <a href="./ridge/index.html#multistart">Ten starting values</a>
           <a href="./ridge/index.html#retry">Retry before fallback</a>
           <a href="./ridge/index.html#fallback">Ordinary first</a>
           <a href="./ridge/index.html#warm-start">Corrected starting values</a>
@@ -237,14 +242,15 @@ stopifnot(all(rc_study$attempts == 1000), length(rc_n) == 1L, all(rc_growth$n ==
         </div>
       </div>
       <div class="project-evidence">
-        <h3>Does a second ordinary fit help?</h3>
-        <p>After an ordinary failure, either use the corrected fit directly (Fallback) or try ordinary Laplace again from the corrected estimates first (Retry). Both returned `r rc_policy$n[4]` fits. The `r rc_swaps$n` successful retries lowered growth bias and gave `r rc_policy$covered[4] - rc_policy$covered[3]` more intervals that covered the true growth rate.</p>
+        <h3>Ten starts recovered more fits</h3>
+        <p>Keeping the lowest negative log likelihood among passing ordinary fits gave `r rc_path$ordinary` results. Ridge correction supplied `r rc_path$corrected` more. Compared with Retry, ten starts gained `r rc_path$accepted - rc_policy$n[4]` fits and reduced average growth bias, but four large errors increased RMSE.</p>
         <p class="mt-2"><strong>Growth results among passing fits</strong></p>
         <table class="ridge-results" aria-label="Convergence in 1,000 simulations and growth results among passing fits">
           <thead><tr><th scope="col">Strategy</th><th scope="col">Pass</th><th scope="col">Bias</th><th scope="col">RMSE</th><th scope="col">Coverage</th></tr></thead>
           <tbody>`r rc_rows`</tbody>
         </table>
         <details><summary>Starting at corrected estimates</summary>
+        <p>Fallback takes the corrected fit after one ordinary failure. Retry first tries ordinary Laplace from the corrected estimates. The `r rc_swaps$n` successful retries improved growth coverage by `r rc_policy$covered[4] - rc_policy$covered[3]` intervals.</p>
         <p>Convergence rose from `r rc_rate["Ordinary"]` to `r rc_warm["Fixed"]` with the five estimates and to `r rc_warm["Modes"]` with haul effects too.</p>
         <p>On `r rc_pair$n[1]` shared fits, the five estimates moved growth bias from `r sprintf("%+.5f", rc_pair$bias[1])` to `r sprintf("%+.5f", rc_pair$bias[2])` and RMSE from `r sprintf("%.5f", rc_pair$rmse[1])` to `r sprintf("%.5f", rc_pair$rmse[2])`. Both starts gave `r sprintf("%.1f%%", 100 * rc_pair$coverage[1])` coverage.</p>
         </details>

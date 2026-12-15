@@ -8,3 +8,6 @@ Rscript --vanilla simulation_summary.R
 Rscript --vanilla check_simulations.R
 Rscript --vanilla warm_start.R
 Rscript --vanilla warm_summary.R
+Rscript --vanilla multistart.R
+Rscript --vanilla multistart_summary.R
+Rscript --vanilla check_multistart.R

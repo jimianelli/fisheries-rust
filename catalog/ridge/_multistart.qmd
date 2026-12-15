@@ -1,0 +1,106 @@
+## Ten ordinary starts with ridge correction as a fallback {#multistart}
+
+**Ten starts returned eight more fits than the [earlier retry strategy](#retry), but growth errors were larger.** Average growth bias fell because a few very low estimates offset errors in the other direction. Those same estimates increased root mean square error (RMSE), which gives more weight to large misses.
+
+For each of the same 1,000 datasets, we ran all ten uncorrected fits. We kept the passing fit with the **lowest final negative log likelihood (NLL)** and its standard errors. At least one ordinary fit passed on **`r nrow(ms_used)` datasets**. Where every ordinary start failed, ridge correction supplied **`r nrow(ms_rc)`** additional fits. **`r sum(!ms_log$passed)`** datasets failed both ways.
+
+```{r}
+#| label: tbl-multi-growth
+#| tbl-cap: "Growth per age, with a true value of 15. Convergence uses all 1,000 datasets. Bias, RMSE and 95% interval coverage use the passing fits for each strategy."
+ms_growth |>
+  transmute(method, convergence = pcent(convergence), bias = sprintf("%+.4f", bias),
+            rmse = sprintf("%.4f", rmse), coverage = pcent(coverage)) |>
+  gt() |> cols_label(method = "Strategy", convergence = "Converged", bias = "Bias",
+                     rmse = "RMSE", coverage = "Coverage") |>
+  cols_align("right", columns = c(convergence, bias, rmse, coverage)) |>
+  tab_style(style = list(cell_fill(color = "#e4f4ef"), cell_text(weight = "bold")),
+            locations = cells_body(rows = method == "10 starts")) |> sim_style()
+```
+
+**Fallback** uses the corrected fit after one ordinary failure. **Retry** first gives ordinary Laplace a second chance from the corrected estimates. **10 starts** tries ten fixed vectors before turning to the corrected fit. Its growth intervals included 15 on **`r ms_final$covered` of `r ms_final$n`** passing datasets. On the `r ms_gain$n` shared successes, the increase over Retry was `r fmt(100 * ms_gain$delta_coverage, 2)` percentage points (paired Monte Carlo SE `r fmt(100 * ms_gain$delta_coverage_mcse, 2)` points).
+
+### Why did growth RMSE increase?
+
+Four ordinary fits accounted for **`r pcent(sum(ms_errors$share))` of the squared growth error**. They estimated growth between `r fmt(min(ms_errors$g), 2)` and `r fmt(max(ms_errors$g), 2)`, far below 15. Three also estimated negative mortality. The model leaves mortality unconstrained. We kept these fits because they passed the specified numerical checks.
+
+```{r}
+#| label: tbl-multi-extremes
+#| tbl-cap: "The four largest growth errors. The last column counts ordinary starts that passed on each dataset."
+ms_errors |>
+  transmute(id, prior = fmt(retry_g, 3), growth = fmt(g, 3), mortality = fmt(z, 3), ordinary_passes) |>
+  gt() |> cols_label(id = "Dataset", prior = "Retry growth", growth = "10 starts growth",
+                     mortality = "Mortality", ordinary_passes = "Starts passed") |>
+  cols_align("right", columns = everything()) |> sim_style()
+```
+
+All four selected estimates came from start 9. Three had only one passing start. For dataset 745, starts 5 and 9 reached almost identical growth estimates. The rule accepted each of these ordinary fits before considering ridge correction. The earlier retry strategy had used ridge correction on all four. Stopping at the first passing start would have given nearly the same overall growth RMSE (`r fmt(ms_first$rmse, 5)` versus `r fmt(ms_final$rmse, 5)`).
+
+```{r}
+#| label: fig-multi-path
+#| fig-width: 8
+#| fig-height: 5.1
+#| fig-dpi: 160
+#| fig-alt: "Ordinary successes increase from 337 to 534. Growth RMSE falls to about 0.12 with two starts, rises to 0.20 at five and 0.36 at nine."
+#| fig-cap: "Each point adds one starting vector in the listed order. The upper panel counts datasets with a passing ordinary fit. The lower panel includes ridge fallback. These intermediate results depend on start order."
+ms_plot(ms_path)
+```
+
+**Practical conclusion.** If accurate growth estimates are the priority, the earlier retry strategy performed better in this experiment. Extra starts improved the chance of obtaining a numerical solution. The low growth and negative mortality estimates show why a biological check still matters.
+
+### All five parameters
+
+::: {.panel-tabset}
+
+#### All passing fits
+
+The ten-start rule added `r ms_final$n - ms_gain$n` successes. Accuracy here describes each strategy’s own passing fits.
+
+```{r}
+#| label: tbl-multi-all
+#| tbl-cap: "Earlier retry strategy and ten starts, each with ridge fallback."
+sim_table(ms_all, "Strategy")
+```
+
+#### Same datasets
+
+On the same **`r ms_gain$n` datasets**, growth RMSE rose from `r fmt(ms_matched$rmse[1], 4)` to `r fmt(ms_matched$rmse[2], 4)`. All four large growth errors occurred on this shared set.
+
+```{r}
+#| label: tbl-multi-matched
+#| tbl-cap: "Paired comparison on the common successes."
+sim_table(ms_shared, "Strategy")
+```
+
+#### Before fallback
+
+The ordinary fits alone returned `r nrow(ms_used)` estimates. Adding the corrected fits changes the set of datasets included in the accuracy measures.
+
+```{r}
+#| label: tbl-multi-ordinary
+#| tbl-cap: "Best passing ordinary fit alone and the full ten-start rule."
+sim_table(ms_before, "Strategy")
+```
+
+:::
+
+::: {.callout-note collapse="true"}
+## Starting vectors, selection and checks
+
+Starts 1 and 2 reproduce the earlier 1.4× and 1.1× starting vectors on the fitted scale. We chose eight additional combinations before running this comparison. Each varies growth, mortality, both standard deviations and mean log weight. Every run starts the 400 log weights at zero and uses a new model object.
+
+```{r}
+#| label: tbl-multi-design
+#| tbl-cap: "Starting values. Both SDs appear in their original units here. The downloadable vectors give the fitted log scales."
+ms_design |>
+  transmute(start, g, z, size = exp(logsdrate), meanw, weight = exp(logsdw)) |>
+  gt() |> fmt_number(columns = -start, decimals = 2) |>
+  cols_label(start = "Start", g = "Growth", z = "Mortality", size = "Size SD per age",
+             meanw = "Mean log weight", weight = "SD of log weights") |> sim_style()
+```
+
+Among the `r sum(ms_log$ordinary_passes > 1)` datasets with multiple passing ordinary fits, `r sum(ms_log$nll_improvement > 1e-6, na.rm = TRUE)` improved the first passing NLL by more than 0.000001. This threshold describes the differences only. Ranking used full precision after refinement, with exact ties going to the earlier start. The corrected fit from the original 1.4× start was eligible only after every ordinary fit failed. It had to pass the [same checks](#simulations).
+
+The maximum absolute gradient for selected fits was `r sprintf("%.3e", max(ms_ok$gradient))` and the smallest Hessian eigenvalue was `r fmt(min(ms_ok$min_eigen), 3)`. For the four extreme fits we independently evaluated the ordinary objective in RTMB at the selected parameter values. The largest absolute differences were `r sci(max(ms_check$nll_gap))` for NLL, `r sci(max(ms_check$gradient_gap))` for a gradient component and `r sci(max(ms_check$se_gap))` for a standard error. These checks confirm local numerical agreement. The 95% intervals use the selected fit’s covariance without adjustment for model selection.
+:::
+
+[All 10,000 attempts](multistart-attempts.csv) · [Selected fits](multistart-fits.csv) · [Starting vectors](multistart-starts.csv) · [Results by start count](multistart-path.csv) · [Parameter results](multistart-metrics.csv) · [Paired changes](multistart-paired.csv) · [RTMB checks](multistart-checks.csv) · [Reproduce](#reproduce)
