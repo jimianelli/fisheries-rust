@@ -1,0 +1,14 @@
+/.scratch/
+/blocks/.tmp/
+*.rds
+*.log
+*.so
+*.o
+*.a
+*.dll
+/blocks/*.csv
+/results/*.csv
+/results/session.txt
+/admbfmm/src/rust/target/
+*.tar.gz
+*.tgz

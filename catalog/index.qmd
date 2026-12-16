@@ -217,7 +217,7 @@ stopifnot(all(rc_study$attempts == 1000), length(rc_n) == 1L, all(rc_growth$n ==
       </div>
     </article>
 
-    <article class="project" data-category="assessments" data-keywords="EBS eastern Bering Sea walleye pollock pm.tpl Rpm.R 2024 fixed effects random effects recruitment fishing mortality F deviations Laplace assessment bridge automatic differentiation benchmark">
+    <article class="project" data-category="assessments" data-keywords="EBS eastern Bering Sea walleye pollock pm.tpl Rpm.R 2024 fixed effects random effects recruitment fishing mortality F deviations Laplace assessment bridge automatic differentiation benchmark optimizer FMM admbfmm nlminb Newton">
       <div class="project-about">
         <div class="project-title">
           <img class="project-mark bridge-mark" src="marks/r.svg" alt="" width="56" height="56">
@@ -227,6 +227,7 @@ stopifnot(all(rc_study$attempts == 1000), length(rc_n) == 1L, all(rc_growth$n ==
         <p>Follow the translation of <code>pm.tpl</code> into R and see how two engines fit the same age-structured pollock model.</p>
         <div class="project-links">
           <a href="./pollock-bridge/">Read the case study</a>
+          <a href="./pollock-bridge/#optimizers">Rust FMM vs nlminb</a>
           <a href="./pollock-bridge/#timing">Fixed effects</a>
           <a href="./pollock-bridge/#recruitment">Recruitment</a>
           <a href="./pollock-bridge/#laplace-timing">Hessian timing</a>

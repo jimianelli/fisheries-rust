@@ -1,0 +1,3 @@
+001530c2c533afe0e8d2e6262ca42dec1dbb6445f72477bd8856f6ab70f13ce4  blocks.json
+09be33d887c2d1300dff69ec94e7acb96c3eb6b02b6bcff7ee7c1c569aa3a43b  blocks-fixed.csv
+680752194e0e531cf30668f8f85f64dc3c52133fc9d41accd948dd055c45b034  blocks-annual.csv

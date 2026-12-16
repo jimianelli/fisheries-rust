@@ -27,6 +27,8 @@ The [SPoRC sablefish example](https://jimianelli.github.io/fisheries-rust/sporc/
 
 Edit the entries in `catalog/index.qmd` and the pollock bridge case study in `catalog/pollock-bridge/index.qmd`. The case study reads checked fixed-effect results from `benchmark.json` and the Laplace fits and annual age-1 estimates from `recruitment.json`. Rendering uses the R packages jsonlite, dplyr, tidyr, gt, ggplot2, ggthemes and knitr.
 
+The [pollock optimizer comparison](https://jimianelli.github.io/fisheries-rust/pollock-bridge/#optimizers) measures Rust FMM, R’s `nlminb()` and the original Newton reference. [Install the R package and repeat the RTMB comparison](examples/pollock-optimizers/README.md) from the pinned public model. The Quarto section reads four checked CSV files, so rendering requires only the reporting packages above.
+
 To refresh the summaries with the standalone pollock runners, use the following commands from this repository. Four rounds rotate RTMB, Rust with gradient differences, and direct Rust derivatives using one and eight workers. The script checks the independent RTMB standard errors against the same saved run. The bundled JSON and CSV files suffice for rendering.
 
 ```sh
@@ -85,6 +87,7 @@ Render and stage the site files together.
 quarto render catalog
 cp catalog/_site/index.html index.html
 cp catalog/_site/pollock-bridge/index.html pollock-bridge/index.html
+cp catalog/_site/pollock-bridge/{admbfmm_0.1.0.tar.gz,optimizer-*.csv} pollock-bridge/
 cp catalog/pollock-bridge/benchmark.json pollock-bridge/benchmark.json
 cp catalog/pollock-bridge/recruitment.json pollock-bridge/recruitment.json
 cp catalog/pollock-bridge/joint.json catalog/pollock-bridge/annual-recruitment-f.csv pollock-bridge/

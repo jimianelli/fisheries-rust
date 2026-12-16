@@ -337,7 +337,7 @@ Allowing the fishery to select different ages in five historical periods reduced
 :::
 
 ::: {.bridge-links}
-[Model history](#history) [Estimates](#estimates) [Fit times](#timing) [Recruitment as a random effect](#recruitment) [Hessian timing](#laplace-timing) [Recruitment and F](#joint-effects) [Centered deviations](#centered-effects) [Estimated variances](#estimated-variances) [Constant selectivity](#constant-selectivity) [Historical blocks](#historical-blocks) [Methods and data](#methods)
+[Model history](#history) [Estimates](#estimates) [Fit times](#timing) [Rust FMM vs nlminb](#optimizers) [Recruitment as a random effect](#recruitment) [Hessian timing](#laplace-timing) [Recruitment and F](#joint-effects) [Centered deviations](#centered-effects) [Estimated variances](#estimated-variances) [Constant selectivity](#constant-selectivity) [Historical blocks](#historical-blocks) [Methods and data](#methods)
 :::
 
 ## From the ADMB template to a Rust fit {#history}
@@ -592,6 +592,8 @@ We separately recomputed the RTMB marginal Hessian and ran `RTMB::sdreport()`. T
 {{< include _constant.qmd >}}
 
 {{< include _blocks.qmd >}}
+
+{{< include _optimizers.qmd >}}
 
 ## Methods and data {#methods}
 

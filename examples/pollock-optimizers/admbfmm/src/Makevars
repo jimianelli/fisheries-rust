@@ -1,0 +1,14 @@
+RUST_LIB = rust/target/r-api/release/libadmb_fmm.a
+# Limit the macOS shared library to the R entry point and code it needs.
+PKG_LIBS = $(RUST_LIB) `if test "$$(uname -s)" = "Darwin"; then echo "-Wl,-dead_strip,-exported_symbol,_R_init_admbfmm"; fi`
+OBJECTS = bridge.o
+
+all: $(SHLIB)
+
+$(SHLIB): $(RUST_LIB)
+
+$(RUST_LIB): rust/Cargo.toml rust/Cargo.lock rust/src/lib.rs rust/src/factor.rs rust/src/ffi.rs
+	cd rust && cargo build --release --locked --offline --features r-api --target-dir target/r-api
+
+clean:
+	rm -rf rust/target/r-api $(OBJECTS) $(SHLIB)

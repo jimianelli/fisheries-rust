@@ -1,0 +1,12 @@
+[package]
+name = "admb-fmm"
+version = "0.1.0"
+edition = "2021"
+description = "Full-memory quasi-Newton minimizer ported from AD Model Builder"
+license = "BSD-3-Clause"
+
+[lib]
+crate-type = ["rlib", "staticlib"]
+
+[features]
+r-api = []

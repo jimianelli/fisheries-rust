@@ -1,0 +1,139 @@
+## Does ADMB’s optimizer save time in R? {#optimizers}
+
+```{r}
+#| label: check-optimizer-fits
+#| include: false
+opt_times <- read.csv("optimizer-timings.csv")
+opt_errors <- read.csv("optimizer-errors.csv")
+opt_checks <- read.csv("optimizer-rtmb-check.csv")
+opt_outputs <- read.csv("optimizer-derived.csv")
+opt_labels <- c(fixed="Fixed · Rust",rtmb="Fixed · RTMB",scaled="Fixed · scaled",
+                recruitment="Recruitment",blocks="Five periods")
+opt_pair <- opt_times |>
+  filter(method!="Newton") |>
+  select(case,pair,method,solver,optimize,total) |>
+  tidyr::pivot_wider(names_from=method,values_from=c(solver,optimize,total)) |>
+  mutate(search=solver_FMM/solver_nlminb,complete=total_FMM/total_nlminb)
+opt_m <- opt_times |>
+  group_by(case,method) |>
+  summarise(across(c(solver,optimize,total,steps,fn,gr),median),
+            raw=max(raw_max_grad),score=max(max_grad),.groups="drop")
+opt_table <- opt_m |>
+  filter(method!="Newton") |>
+  select(case,method,solver,optimize,total) |>
+  tidyr::pivot_wider(names_from=method,values_from=c(solver,optimize,total)) |>
+  arrange(match(case,names(opt_labels))) |>
+  mutate(name=opt_labels[case])
+opt_ref <- c(fixed=runs$nll[1],rtmb=runs$nll[1],scaled=runs$nll[1],
+             recruitment=lr$nll[1],blocks=bh5$t$nll[1])
+stopifnot(nrow(opt_times)==44L,nrow(opt_errors)==44L,nrow(opt_checks)==22L,
+          nrow(opt_pair)==20L,all(table(opt_pair$case,opt_pair$pair)==1L),
+          all(table(opt_times$case[opt_times$method=="FMM"])==4L),
+          all(opt_times$solver>0),all(opt_times$total>opt_times$optimize),
+          all(opt_times$code==0),all(opt_times$raw_min_eigen>0),
+          max(opt_times$max_grad)<1e-6,min(opt_times$min_eigen)>0,
+          max(opt_times$inner_score,na.rm=TRUE)<1e-4,
+          max(abs(opt_times$nll-opt_ref[opt_times$case]))<1e-7,
+          max(opt_checks$RTMB_max_grad[opt_checks$stage=="refined"])<1e-6,
+          max(opt_checks$max_gradient_difference)<1e-6,
+          max(opt_errors$fixed_se_relative)<1e-5,
+          max(abs(opt_outputs$se/opt_outputs$ref_se-1),
+              abs(opt_outputs$estimate/opt_outputs$ref_estimate-1))<1e-6)
+opt_f <- filter(opt_m,case=="fixed",method=="FMM")
+opt_n <- filter(opt_m,case=="fixed",method=="nlminb")
+opt_b <- filter(opt_table,case=="blocks")
+opt_wins <- sum(opt_pair$complete[opt_pair$case=="blocks"]<1)
+opt_newton <- filter(opt_m,case=="fixed",method=="Newton")
+```
+
+**FMM cut the time for the 1,205-parameter fixed-effects fit by `r fmt(100*(1-opt_f$total/opt_n$total),0)`% compared with `nlminb()`.** Using the Rust likelihood, the median complete fit took `r fmt(opt_f$total)` seconds with FMM and `r fmt(opt_n$total)` seconds with `nlminb()`. The bridge’s existing Newton solver was faster at **`r fmt(opt_newton$total)` seconds**. It used exact second derivatives and needed just three updates from this starting point.
+
+For smooth, unconstrained problems, ADMB’s default [`fmm::fmin`](https://github.com/admb-project/admb/blob/dd6ccb3a46d44582455f76d9569b012918dc2338/src/linad99/newfmin.cpp#L205-L251) is a full-memory quasi-Newton method. The Rust port runs from R as `admbfmm::admb_fmm()`. In each comparison, FMM and `nlminb()` received identical data, starting parameters, likelihood and gradient functions. We changed the optimizer while holding the calculation engine fixed within a row.
+
+```{r}
+#| label: tbl-optimizer-times
+#| tbl-cap: "Median seconds per fit in four matched rounds. Each pair of columns includes more of the fitting process. The scaled fixed-effects and both random-effects rows use the Rust likelihood."
+opt_table |>
+  select(name,solver_FMM,solver_nlminb,optimize_FMM,optimize_nlminb,total_FMM,total_nlminb) |>
+  gt() |>
+  tab_spanner("Search only",columns=starts_with("solver")) |>
+  tab_spanner("Through target",columns=starts_with("optimize")) |>
+  tab_spanner("Complete fit",columns=starts_with("total")) |>
+  cols_label(name="Model",solver_FMM="FMM",solver_nlminb="nlminb",
+             optimize_FMM="FMM",optimize_nlminb="nlminb",total_FMM="FMM",total_nlminb="nlminb") |>
+  fmt_number(columns=starts_with("solver"),decimals=3) |>
+  fmt_number(columns=c(starts_with("optimize"),starts_with("total")),decimals=2) |>
+  tab_style(style=cell_text(weight="bold"),locations=cells_body(columns=starts_with("total"))) |>
+  tab_options(table.width=pct(100),table.font.size=px(14),data_row.padding=px(8))
+```
+
+**Search only** ends when each optimizer returns. **Through target** includes initial scaling, checking the result in the model’s original coordinates and taking any extra Newton steps needed to reduce the largest absolute gradient below 10⁻⁶. **Complete fit** also covers recording and preparing the model, computing a fresh final Hessian, checking curvature, and calculating estimates and standard errors. Compilation and independent verification take place outside these times.
+
+```{r}
+#| label: fig-optimizer-pairs
+#| fig-cap: "FMM time divided by nlminb time in each matched pair. Points to the left of the dashed line favor FMM. Each thin line spans the four observed ratios. The panels use different horizontal scales."
+#| fig-alt: "Four paired time ratios per model for the search and complete fits. The clearest advantage for FMM occurs on the original fixed parameter scale."
+#| fig-width: 8
+#| fig-height: 3.65
+#| fig-dpi: 160
+opt_plot <- opt_pair |>
+  select(case,pair,search,complete) |>
+  tidyr::pivot_longer(c(search,complete),names_to="stage",values_to="ratio") |>
+  mutate(label=factor(opt_labels[case],levels=rev(opt_labels)),
+         stage=factor(stage,levels=c("search","complete"),labels=c("Search only","Complete fit")))
+opt_ranges <- opt_plot |> group_by(label,stage) |>
+  summarise(lo=min(ratio),hi=max(ratio),.groups="drop")
+ggplot(opt_plot,aes(ratio,label)) +
+  geom_vline(xintercept=1,colour="#586d79",linetype=2,linewidth=.5) +
+  geom_segment(data=opt_ranges,aes(x=lo,xend=hi,y=label,yend=label),
+               colour="#9eb2be",linewidth=1.2,inherit.aes=FALSE) +
+  geom_point(aes(colour=stage,shape=stage),size=2.8,alpha=.77) +
+  facet_wrap(~stage,scales="free_x") +
+  scale_colour_manual(values=c("#92431e","#065e68")) +
+  scale_shape_manual(values=c(17,16)) +
+  scale_x_continuous(labels=\(x) sprintf("%.2f×",x),
+                     breaks=\(r)sort(unique(c(1,pretty(r,n=4)))),
+                     expand=expansion(mult=.09)) +
+  labs(x="FMM time relative to nlminb",y=NULL) +
+  ggthemes::theme_few(base_size=12) +
+  theme(legend.position="none",panel.border=element_blank(),
+        panel.grid.major.y=element_line(colour="#e0eaee"),
+        strip.background=element_blank(),strip.text=element_text(face="bold"),
+        text=element_text(colour="#14283a"))
+```
+
+**Parameter scaling changed the comparison.** On the original fixed-effects scale, FMM used `r opt_f$fn` objective calls and `nlminb()` used `r opt_n$fn` with the Rust likelihood. Scaling both searches with the initial Hessian reduced those counts to `r filter(opt_m,case=="scaled",method=="FMM")$fn` and `r filter(opt_m,case=="scaled",method=="nlminb")$fn`. The two scaled fits took about four seconds each, including the cost of computing that Hessian. For this starting point, the bridge’s Newton method and the two scaled fits had similar elapsed times.
+
+**Random effects changed where the time went.** Integrating 61 recruitment deviations left 1,144 fixed parameters. Both searches took under a quarter of a second at the median. Most elapsed time went to preparing the model, refining the fit and calculating uncertainty. With five historical selectivity periods, 427 parameters were estimated and 120 contrasts integrated. Median complete times were **`r fmt(opt_b$total_FMM)` seconds for FMM** and **`r fmt(opt_b$total_nlminb)` for `nlminb()`**. FMM finished first in `r opt_wins` of 4 pairs. Other workloads were active on this Mac, so small differences warrant a repeat on the intended hardware.
+
+### Did both optimizers reach the same answer?
+
+Both returned success on the original fixed-effects scale. FMM stopped at a maximum gradient of `r sci(opt_f$raw)` and `nlminb()` at `r sci(opt_n$raw)` with the Rust likelihood. FMM then needed one Newton step and `nlminb()` needed two to meet the bridge target. Both random-effects models needed one additional step per optimizer. The extra work is included in the complete fit times.
+
+Across `r nrow(opt_times)` complete fits, including four Newton reference fits, the largest final absolute gradient was `r sci(max(opt_times$max_grad))` and the smallest Hessian eigenvalue was `r fmt(min(opt_times$min_eigen),5)`. Each model reproduced the reference fit’s 2024 estimates and standard errors within a maximum relative difference of `r sci(max(opt_errors$derived_relative))`. For example, the original fixed-effects fit gave female spawning biomass of `r fmt(test$estimates$estimate[1])` thousand metric tons with a standard error of `r fmt(test$estimates$se[1])`. Fresh RTMB evaluations independently checked the first pair’s initial optimizer stops and refined solutions.
+
+::: {.callout-note collapse="true"}
+## Fitting details and R example
+
+We alternated which optimizer ran first in four matched pairs per model. Each fit started with fresh model objects and the displaced values described in [Methods and data](#methods). FMM used ADMB model defaults, including a gradient tolerance of 10⁻⁴ and initial expected decrease of 0.01. The `nlminb()` relative tolerance was 10⁻¹⁰. Both calls set `iter.max = 1000` and `eval.max = 1001`. Counts in the table downloads include observed calls and the solver’s internal counters. The Rust likelihood can reuse a gradient computed with the objective at the same point.
+
+For the two Laplace models we scaled the fixed parameters using initial joint curvature adjusted for the response of the random effects. The five-period model used the bridge’s expected information for the log variances and its eigenvalue adjustment for indefinite initial curvature. Final gradients and Hessians use the original parameter scale. Each refinement used the same direct Hessian and line search for both methods. The runs used R 4.6.2, RTMB 3.0, TMB 1.9.27 and Rust 1.94.0 on an Apple M4 Max.
+
+For a smooth, unconstrained TMB or RTMB objective called `obj`, try the two raw searches from the same starting vector. The full benchmark scripts also check the gradient, refine as needed and calculate standard errors.
+
+```r
+budget <- list(iter.max = 1000L, eval.max = 1001L)
+x <- obj$par
+fmm <- admbfmm::admb_fmm(x, obj$fn, obj$gr, control = budget)
+port <- nlminb(x, obj$fn, obj$gr, control = budget)
+sapply(list(FMM = fmm, nlminb = port), function(fit) {
+  c(nll = obj$fn(fit$par), max_gradient = max(abs(obj$gr(fit$par))))
+})
+```
+
+[Repeat the fixed-effects RTMB comparison](https://github.com/jimianelli/fisheries-rust/tree/main/examples/pollock-optimizers#repeat-the-pollock-fit-with-rtmb) from the public model files. The other rows require the separate Rust bridge workspace and reference fits.
+
+The evaluation package requires a C compiler and Rust with Cargo. Its dense factor uses memory proportional to the square of the parameter count. Use `nlminb()` for direct bounds. On macOS, the package passed its tests and examples. R’s compiled-code check flags the Rust standard library’s `abort` symbol. The [source notes](https://github.com/jimianelli/fisheries-rust/tree/main/examples/pollock-optimizers) cover that warning and the benchmark dependencies.
+:::
+
+[Download the R package source](admbfmm_0.1.0.tar.gz) · [Comparison scripts](https://github.com/jimianelli/fisheries-rust/tree/main/examples/pollock-optimizers) · [Timings and gradients (CSV)](optimizer-timings.csv) · [2024 estimates and SEs (CSV)](optimizer-derived.csv) · [Differences from reference (CSV)](optimizer-errors.csv) · [Independent RTMB checks (CSV)](optimizer-rtmb-check.csv)

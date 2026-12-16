@@ -50,14 +50,16 @@ main > nav[aria-label="Project navigation"] {
 .bridge-story .quarto-float-tbl { overflow-x: auto; }
 /* Let a standard error wrap below its estimate on a narrow display. */
 @media (max-width: 740px) {
-  .bridge-story :is(#tbl-joint-estimates, #tbl-centered, #tbl-joint-time, [id^="tbl-variance-"], [id^="tbl-constant-"], [id^="tbl-blocks-"]) .gt_table {
+  .bridge-story :is(#tbl-joint-estimates, #tbl-centered, #tbl-joint-time, [id^="tbl-variance-"], [id^="tbl-constant-"], [id^="tbl-blocks-"], [id^="tbl-optimizer-"]) .gt_table {
     font-size: 13px !important;
   }
-  .bridge-story :is(#tbl-joint-estimates, #tbl-centered, #tbl-joint-time, [id^="tbl-variance-"], [id^="tbl-constant-"], [id^="tbl-blocks-"]) :is(th, td) {
+  .bridge-story :is(#tbl-joint-estimates, #tbl-centered, #tbl-joint-time, [id^="tbl-variance-"], [id^="tbl-constant-"], [id^="tbl-blocks-"], [id^="tbl-optimizer-"]) :is(th, td) {
     white-space: normal !important;
     padding-inline: 3px !important;
   }
-  .bridge-story :is([id^="tbl-variance-"], [id^="tbl-constant-"], [id^="tbl-blocks-"]) col { width: auto !important; }
+  .bridge-story :is([id^="tbl-variance-"], [id^="tbl-constant-"], [id^="tbl-blocks-"], [id^="tbl-optimizer-"]) col { width: auto !important; }
+  .bridge-story #tbl-optimizer-times :is(th, td) { padding-inline: 1px !important; }
+  .bridge-story #tbl-optimizer-times td:first-child { overflow-wrap: normal; }
   .bridge-story :is(#tbl-variance-components, #tbl-constant-components, [id^="tbl-blocks-"]) td:first-child { overflow-wrap: anywhere; }
 }
 .bridge-story figure img { border-radius: .45rem; }

@@ -14,6 +14,8 @@ project:
     - sporc/*.csv
     - sporc/metrics.json
     - sporc/sporc-rust.tar.gz
+    - pollock-bridge/admbfmm_0.1.0.tar.gz
+    - pollock-bridge/optimizer-*.csv
     - pollock-bridge/benchmark.json
     - pollock-bridge/recruitment.json
     - pollock-bridge/joint.json
