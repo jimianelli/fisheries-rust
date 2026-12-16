@@ -2811,7 +2811,7 @@ opacity: .56;
         <p>On 80 shared test points, Rust evaluated the objective and all 1,032 derivatives 6.9× faster than RTMB. Compare the full fits and see why the female trawl selectivity peak is hard to estimate.</p>
       </div>
     </article>
-    <article id="ridge" class="project" data-category="methods" data-keywords="RTMB to Rust benchmark convergence bias RMSE interval coverage paired simulations all passing ridge fits retry all best ridge fit ordinary retry ten ridge starts ridge fallback 10 + 10 bounds constrained growth 10 to 20 positive mortality Z problem equations plain language conclusion multiple starting values multistart ten starts minimum negative log likelihood NLL ordinary first fallback hybrid retry before fallback three-step uncorrected warm start corrected starting values haul effects retry ridge.correct RCTerm Laplace approximation growth random effects Poisson mixture fish size length distribution Kasper Kristensen">
+    <article id="ridge" class="project" data-category="methods" data-keywords="RTMB to Rust benchmark convergence bias RMSE interval coverage paired simulations all passing ridge fits retry all best ridge fit ordinary retry ten ridge starts ridge fallback 10 + 10 bounds constrained growth 10 to 20 positive mortality Z problem equations plain language conclusion multiple starting values multistart ten starts minimum negative log likelihood NLL ordinary first fallback hybrid retry before fallback three-step uncorrected warm start corrected starting values haul effects retry ridge.correct RCTerm Laplace approximation growth random effects Poisson mixture fish size length distribution Kasper Kristensen prior on theta θ observation SD error half-t half-Cauchy singularity Figure 8">
       <div class="project-about">
         <div class="project-title">
           <svg class="project-mark" viewbox="0 0 64 64" width="56" height="56" aria-hidden="true" focusable="false">
@@ -2825,6 +2825,7 @@ opacity: .56;
         <p>At age <i>a</i>, mean size = <i>g</i> × <i>a</i> and survival = e<sup>−<i>Za</i></sup>. We simulated growth <i>g</i> = 15 and total mortality <i>Z</i> = 1.</p>
         <p><strong>Conclusion.</strong> Starting ordinary fits from every passing ridge fit gave <strong>0 successes in 4,632 retries</strong> using the five parameter estimates. Direct ridge fallback gave identical results. Also starting the 400 haul effects at their ridge estimates changed just one dataset (478).</p>
         <p>Rust ran the original corrected fit with standard errors <strong>22.7× faster</strong> than RTMB.</p>
+        <p><a href="./ridge/index.html#theta-prior"><strong>Can a prior on θ remove the dip in Figure 8?</strong></a> In the four-measurement example, a half-t prior favors a smaller observation SD. The ordinary curve still drops without limit where the two peaks merge. Ridge correction and direct integration both stay finite.</p>
         <div class="project-links">
           <a href="./ridge/index.html#example">Problem, equations and conclusion</a>
           <a href="./ridge/index.html#allretry">Retry from every ridge fit</a>

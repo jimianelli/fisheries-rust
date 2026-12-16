@@ -10,6 +10,7 @@ project:
     - ridge/*.csv
     - ridge/metrics.json
     - ridge/ridge-rust.tar.gz
+    - ridge/theta-prior.png
     - sporc/*.csv
     - sporc/metrics.json
     - sporc/sporc-rust.tar.gz

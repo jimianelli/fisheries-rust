@@ -2,7 +2,18 @@
 
 This example ports the single-effect and four-age fish-size models from [Kasper Kristensen's RTMB vignette](https://github.com/kaskr/RTMB/blob/b6a50132ab12d97dcac428bd7f2d4a43eaf7d218/RTMB/vignettes/RTMB-ridge_correct.rmd#L95-L364). The R reference and toy model adapt the vignette. The Rust port specializes the calculations to the sizes in that example. Distributed under GPL version 3, see LICENSE.
 
-## Reproduce
+## Reproduce the prior comparison after Figure 8
+
+Run `bash run_prior.sh` with stable Rust and R. Install RTMB, TMB, ggplot2, dplyr, tidyr, patchwork and ragg. The script builds and tests the native library, checks the original 243 points per method against RTMB, and regenerates the plot and four CSVs in `results/`. It runs independently of the fish simulations.
+
+* `prior-observations.csv` contains the four measurements from seed 1.
+* `prior-profiles.csv` contains the Rust ordinary and ridge-corrected curves, direct numerical integration over both signs of the random effect, and the half-t penalty on observation SD θ (3 degrees of freedom, scale 2.5). Add the penalty to each curve to reproduce `theta-prior.png`.
+* `prior-approach.csv` follows the curves toward the point where the modes merge. Distance is measured from above in units of θ.
+* `prior-modes.csv` reports continuous corrected and directly integrated optima on [0.4, 10], convergence codes, absolute gradients and curvature. For ordinary Laplace, `grid_ordinary` gives the best point on the original grid. The objective falls without bound closer to the singularity. Penalties are relative to their limit at zero, so compare values within each curve.
+
+The checks in `prior.R` compare quadrature at the singularity with the analytic quartic integral, verify the penalty against the Student t density and test the finite optima. The extra priors are a half-Cauchy (scale 2.5) and a tighter half-t (3 degrees of freedom, scale 0.5).
+
+## Reproduce the timing study
 
 Use a POSIX shell, stable rustc, and R with RTMB 3.0, TMB 1.9.27, digest and jsonlite available to `Rscript --vanilla`. RTMB must supply `ridge.correct` and the internal `Term` marker. The benchmark records the installed versions. The commit pins the example specification. It does not pin your local compiled R packages.
 

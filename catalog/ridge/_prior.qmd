@@ -1,0 +1,99 @@
+## Can a prior on θ remove the dip in Figure 8? {#theta-prior}
+
+```{r}
+#| label: check-theta-prior
+#| include: false
+tp_modes <- read.csv("prior-modes.csv")
+tp_curve <- read.csv("prior-profiles.csv")
+tp_path <- read.csv("prior-approach.csv")
+tp_x <- read.csv("prior-observations.csv")$x
+tp_c <- sqrt(2 * sum(tp_x))
+tp_grid <- filter(toy, method == "Ordinary")
+tp_idx <- match(tp_grid$theta, tp_curve$theta)
+tp_main <- filter(tp_modes, prior == "Half-t")
+tp_tight <- filter(tp_modes, prior == "Tight half-t")
+tp_best <- function(df, scale) {
+  pen <- if (df == 0) 0 else (df+1)/2 * log1p(tp_grid$theta^2/(df * scale^2))
+  which.min(tp_grid$rust + pen)
+}
+tp_tight_min <- min(tp_grid$rust + 2*log1p(tp_grid$theta^2/(3 * .5^2)))
+stopifnot(length(tp_x) == 4, all(abs(tp_c - toyfit$critical) < 1e-10),
+          nrow(tp_modes) == 8, all(table(tp_modes$prior, tp_modes$method) == 1),
+          all(tp_modes$code == 0), all(abs(tp_modes$gradient) < 1e-4),
+          all(is.finite(tp_modes$hessian)), all(tp_modes$hessian > 0),
+          all(tp_main$df == 3 & tp_main$scale == 2.5),
+          all(tp_tight$df == 3 & tp_tight$scale == 0.5),
+          all(is.finite(as.matrix(tp_curve))), length(tp_idx) == 243L,
+          max(abs(tp_curve$ordinary[tp_idx] - tp_grid$rust)) < 1e-9,
+          max(abs(tp_curve$corrected[tp_idx] - filter(toy, method == "Corrected")$rust)) < 1e-9,
+          max(abs(tp_curve$penalty - 2*log1p(tp_curve$theta^2/(3 * 2.5^2)))) < 1e-10,
+          all(tp_grid$theta[mapply(tp_best, tp_modes$df, tp_modes$scale)] == tp_modes$grid_ordinary),
+          all(tp_path$distance == 10^-(2:10)), all(diff(tp_path$ordinary_prior) < 0),
+          all(diff(tp_path$tight_prior) < 0), tp_path$tight_prior[2] > tp_tight_min,
+          tp_path$tight_prior[3] < tp_tight_min)
+```
+
+**The dip remains.** A prior tells us which values of the observation standard deviation θ seem plausible. The dip comes from how ordinary Laplace measures the width of a peak in the *random effect*. As the two peaks merge, the top becomes flat. Judging by that flat spot alone, the approximation treats the peak as infinitely wide. The prior on θ leaves that calculation unchanged.
+
+We applied the same [half-t prior](https://sites.stat.columbia.edu/gelman/bayescomputation/Gelman2006.pdf) to all three methods, with 3 degrees of freedom and an illustrative scale of 2.5. It acts directly on the positive standard deviation along the horizontal axis of [Figure 8](#fig-toy). The log spacing only changes how we draw that axis.
+
+![Panel A repeats the range of Figure 8 with the prior. Panel B moves closer to the point where the peaks merge. The orange dot marks the same value in both panels.](theta-prior.png){#fig-theta-prior width=100% fig-alt="The ordinary negative log objective falls from 5.58 to minus 2.48 as the distance above the critical standard deviation shrinks from 0.001 to ten to the minus ten. Ridge correction and direct integration both remain near 9.2."}
+
+**Read each curve from left to right in panel B.** Lower values indicate an apparently better fit. At 0.001 above the critical value, the ordinary score is `r fmt(tp_path$ordinary_prior[2],2)`. At $10^{-10}$ above it, the score falls to `r fmt(tail(tp_path$ordinary_prior, 1),2)`. Over that same distance the ridge-corrected and directly integrated scores both stay near 9.2.
+
+### Why the prior leaves the dip in place
+
+The four measurements $x_i$ share a random effect $u$. Its square gives their common mean. Write $S=\sum_{i=1}^4 x_i$.
+
+$$
+u\sim N(0,1),\qquad x_i\mid u\sim N(u^2,\theta^2).
+$$
+
+Before the merger, the two peaks occur at opposite values of $u$. The squared location follows this formula throughout the range.
+
+$$
+\hat u^2=\max\left(0,\frac{S-\theta^2/2}{4}\right).
+$$
+
+At either peak, the curvature $H$ of the negative log joint density is
+
+$$
+H=1+\frac{24\hat u^2-2S}{\theta^2}.
+$$
+
+At $\theta_c=\sqrt{2S} = `r fmt(tp_c,6)`$, the peaks meet at zero and $H$ falls to zero. The term $\frac12\log H$ in the ordinary negative log likelihood then falls to $-\infty$. The half-t prior adds the following penalty, measured relative to its value at zero.
+
+$$
+P(\theta)=2\log\left(1+\frac{\theta^2}{3(2.5)^2}\right).
+$$
+
+At the critical value the penalty is just **`r fmt(tp_main$penalty_at_critical[1],3)`**. Adding a finite amount to a curve that falls without limit leaves it unbounded. The same reasoning applies to any smooth prior with positive, finite density there.
+
+**Why the other curves stay finite.** At the merger the true peak has the shape $\exp(-2u^4/\theta_c^2)$. It falls away on both sides, so its area stays finite. Direct integration measures that area. Ridge correction keeps the curvature used to approximate the area positive. The spike belongs to the ordinary approximation.
+
+### How much do the estimates change?
+
+With the half-t prior from the plot, ridge correction gives θ = `r fmt(tp_main$estimate[tp_main$method == "Corrected"],3)` and direct integration gives `r fmt(tp_main$estimate[tp_main$method == "Exact"],3)`. Both estimates move closer to the simulated value of 1.
+
+```{r}
+#| label: tbl-prior-modes
+#| tbl-cap: "Observation SD θ. The ordinary column gives the best of the 243 points in Figure 8. The other columns give continuous optima from 0.4 to 10. The shaded row uses the prior in Figure 9."
+tp_modes |>
+  mutate(prior = case_when(
+    prior == "None" ~ "None",
+    df == 1 ~ paste0("Half-Cauchy (scale ", scale, ")"),
+    TRUE ~ paste0("Half-t (", df, " df, scale ", scale, ")")
+  )) |>
+  select(prior, method, estimate, grid_ordinary) |>
+  tidyr::pivot_wider(names_from = method, values_from = estimate) |>
+  gt() |>
+  cols_label(prior = "Prior on θ", grid_ordinary = "Ordinary grid",
+             Corrected = "Ridge corrected", Exact = "Direct integral") |>
+  fmt_number(columns = 2:4, decimals = 3) |>
+  tab_style(cell_fill(color = "#ddf2ee"), cells_body(rows = 2)) |>
+  tab_options(table.width = pct(100), table.font.size = px(15))
+```
+
+**A tighter prior can hide the dip on a coarse grid.** With scale 0.5, ordinary Laplace appears to favor θ = `r fmt(tp_tight$grid_ordinary[1],3)`, with a score of `r fmt(tp_tight_min,2)`. At 0.001 above the merger the score is `r fmt(tp_path$tight_prior[2],2)`. Moving ten times closer lowers it to `r fmt(tp_path$tight_prior[3],2)`, enough to beat the best point on the original grid. The ordinary curve has no finite minimum.
+
+All eight continuous fits passed the gradient and curvature checks. At the merger, direct integration agreed with the analytic integral to within $10^{-10}$ in negative log likelihood. Download the [plot](theta-prior.png), [four observations](prior-observations.csv), [curves](prior-profiles.csv), [values near the merger](prior-approach.csv) or [estimates and fit checks](prior-modes.csv).

@@ -107,7 +107,7 @@ time_table <- function(tab, label) {
 }
 @media(max-width: 440px) {
   .bridge-story math[display="block"] { font-size: .9rem; }
-  .bridge-story :is(#tbl-allretry-decisions,#tbl-allretry-case,#tbl-ridge10-growth,#tbl-bounded-growth,#tbl-bounded-influence,#tbl-positive-cases,#tbl-positive-growth) .gt_table {font-size: 11px!important;}
+  .bridge-story :is(#tbl-prior-modes,#tbl-allretry-decisions,#tbl-allretry-case,#tbl-ridge10-growth,#tbl-bounded-growth,#tbl-bounded-influence,#tbl-positive-cases,#tbl-positive-growth) .gt_table {font-size: 11px!important;}
   .bridge-story #tbl-multi-design .gt_table {font-size: 11px!important;}
   .bridge-story #tbl-multi-design .gt_table :is(td,th) {padding-inline: 2px!important;}
 }
@@ -134,7 +134,7 @@ time_table <- function(tab, label) {
 
 ::: {.bridge-links}
 
-[The problem](#example) [Conclusion](#conclusion) [Equations](#equations) [Retry from every ridge fit](#allretry) [Retry from the best ridge fit](#retry10) [Ten ridge starts](#ridge10) [Growth 10–20 and positive mortality](#bounded) [Positive mortality](#positive) [Ten starting values](#multistart) [Retry before fallback](#retry) [Ordinary first](#fallback) [1,000 simulations](#simulations) [Corrected starting values](#warm-start) [Timing](#timing) [Growth profiles](#profiles) [Fit checks](#checks) [Why ridges form](#toy) [Run the comparison](#reproduce)
+[The problem](#example) [Conclusion](#conclusion) [Equations](#equations) [Retry from every ridge fit](#allretry) [Retry from the best ridge fit](#retry10) [Ten ridge starts](#ridge10) [Growth 10–20 and positive mortality](#bounded) [Positive mortality](#positive) [Ten starting values](#multistart) [Retry before fallback](#retry) [Ordinary first](#fallback) [1,000 simulations](#simulations) [Corrected starting values](#warm-start) [Timing](#timing) [Growth profiles](#profiles) [Fit checks](#checks) [Why ridges form](#toy) [Prior on θ](#theta-prior) [Run the comparison](#reproduce)
 
 :::
 
@@ -241,15 +241,18 @@ toy_plot(toy, toyfit$critical[1], toyfit$theta[1], toyfit$nll[1])
 
 The correction keeps the Gaussian prior curvature and sets negative curvature from each observation to zero when computing the Laplace determinant. The original joint likelihood still determines the random-effect mode. Both engines estimated **θ = `r fmt(toyfit$theta[1], 6)`** after correction, against a simulated value of 1.
 
+{{< include _prior.qmd >}}
+
 The [paired simulations](#simulations) show how the change in the approximation affects bias and interval coverage in the fish-size model.
 
 ## Run the comparison {#reproduce}
 
-[Download the R and Rust source](ridge-rust.tar.gz) and extract it into a new folder. Install stable Rust and R with RTMB, TMB, digest, jsonlite, dplyr, tidyr and purrr. From that folder, run either study independently.
+[Download the R and Rust source](ridge-rust.tar.gz) and extract it into a new folder. Install stable Rust and R with RTMB, TMB, digest, jsonlite, dplyr, tidyr and purrr. For the prior plot, also install ggplot2, patchwork and ragg. From that folder, run each study independently.
 
 ```bash
 bash run_simulations.sh  # 1,000 datasets, ten ordinary and ten ridge starts with growth and mortality limits, retries and checks
 bash run.sh              # original timings, toy example and growth profiles
+bash run_prior.sh        # four measurements, priors and direct integration
 ```
 
 The benchmark used `r m$R`, RTMB `r m$RTMB`, TMB `r m$TMB` and `r m$compiler`. The vignette supplies the model and seeds. We regenerated the profiles, tightened the inner gradient target to 10⁻¹¹ and disabled early stopping based on small changes in the inner objective. The original starting vector is 1.4 times the simulation parameters on the fitted scale.
