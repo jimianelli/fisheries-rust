@@ -2634,6 +2634,14 @@ opacity: .56;
 
 
 <style>
+#rustan .project-evidence {min-width:0;}
+#rustan .rustan-scroll {overflow-x:auto;}
+#rustan table {width:100%;font-size:.83rem;font-variant-numeric:tabular-nums;margin:.45rem 0;}
+#rustan th,#rustan td {text-align:right;padding:.2rem .13rem;border-bottom:1px solid #cfdee5;}
+#rustan th:first-child {text-align:left;}
+#rustan th[colspan] {background:#daeee9;color:#123e45;padding-left:.3rem;}
+@media(max-width:1000px) {#rustan.project {grid-template-columns:1fr;}}
+@media(max-width:500px) {#rustan table {font-size:clamp(.64rem,2.9vw,.82rem);} #rustan .project-evidence {padding:.55rem .3rem;}}
 #ridge .project-evidence {min-width: 0;}
 #ridge .ridge-results {width: 100%; margin: .25rem 0 .65rem; font-size: .87rem; font-variant-numeric: tabular-nums;}
 #ridge .ridge-results :is(td,th) {padding: .25rem .1rem; text-align: right; border-bottom: 1px solid #cfdee5;}
@@ -2812,7 +2820,7 @@ opacity: .56;
         <p>On 80 shared test points, Rust evaluated the objective and all 1,032 derivatives 6.9× faster than RTMB. Compare the full fits and see why the female trawl selectivity peak is hard to estimate.</p>
       </div>
     </article>
-    <article id="rustan" class="project" data-category="methods" data-keywords="nuts-rs NUTS Bayesian sampling Stan CmdStan MCMC sparse dense matrix spatial conditional autoregressive CAR survey counts scallop growth crowding neighbor neighbour pairs adult patches benchmark chains">
+    <article id="rustan" class="project" data-category="methods" data-keywords="nuts-rs NUTS Bayesian sampling Stan CmdStan MCMC sparse dense matrix spatial conditional autoregressive CAR survey counts scallop growth crowding neighbor neighbour pairs adult patches benchmark chains simulations bias RMSE convergence coverage timings">
       <div class="project-about">
         <div class="project-title">
           <svg class="project-mark" viewbox="0 0 64 64" width="56" height="56" aria-hidden="true" focusable="false">
@@ -2824,16 +2832,108 @@ opacity: .56;
         <ul class="stack-tags" aria-label="rustan implementation"><li>Rust · nuts-rs</li><li>Stan reference</li></ul>
         <p>How much time can we save by visiting only nearby pairs? Compare two simulated examples. One links fish counts across 225 survey cells. The other estimates how nearby adult patches affect growth in 500 juvenile scallops.</p>
         <div class="project-links">
+          <a href="https://jimianelli.github.io/rustan/#simulations">1,000 simulations</a>
           <a href="https://jimianelli.github.io/rustan/">Compare samplers</a>
           <a href="https://jimianelli.github.io/rustan/#car">Survey grid (CAR)</a>
           <a href="https://jimianelli.github.io/rustan/#neighbor">Scallop growth</a>
           <a href="https://github.com/jimianelli/rustan" target="_blank" rel="noopener" aria-label="rustan source code (opens in a new tab)">Code ↗</a>
         </div>
+        <p><strong>Same draws, less time.</strong> Sparse and dense Rust matched on every dataset. Sparse Rust was fastest in both studies. Every sampler passed all 1,000 surveys, yet each underestimated spatial dependence by about 0.09 on average.</p>
       </div>
       <div class="project-evidence">
-        <h3 class="anchored">Same draws, less time</h3>
-        <p>Sparse Rust ran <strong>4.67× faster</strong> than dense Rust for the survey grid and <strong>2.64× faster</strong> for scallop growth. Only 2,581 of 48,000 scallop–patch pairs were within 14 m. Skipping the rest preserved every draw.</p>
-        <p class="mt-2">Each timing sums four matched NUTS chains, including 1,000 warm-up iterations and 1,500 retained draws per chain.</p>
+        <h3 class="anchored">1,000 simulations per model</h3>
+        <div class="rustan-scroll">
+        
+<table class="caption-top table" aria-label="Results for habitat and crowding effects">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th">Sampler</th>
+<th data-quarto-table-cell-role="th">Bias</th>
+<th data-quarto-table-cell-role="th">RMSE</th>
+<th data-quarto-table-cell-role="th">Cover</th>
+<th data-quarto-table-cell-role="th">Pass</th>
+<th data-quarto-table-cell-role="th">Sec.</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<th colspan="6" data-quarto-table-cell-role="th">Survey · habitat effect (true 0.28)</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th" scope="row">Rust sparse</th>
+<td>0.0011</td>
+<td>0.0332</td>
+<td>94.9%</td>
+<td>1000</td>
+<td>0.95</td>
+</tr>
+<tr class="odd">
+<th data-quarto-table-cell-role="th" scope="row">Rust dense</th>
+<td>0.0011</td>
+<td>0.0332</td>
+<td>94.9%</td>
+<td>1000</td>
+<td>4.23</td>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th" scope="row">Fisheries</th>
+<td>0.0012</td>
+<td>0.0332</td>
+<td>94.7%</td>
+<td>1000</td>
+<td>1.09</td>
+</tr>
+<tr class="odd">
+<th data-quarto-table-cell-role="th" scope="row">CmdStan</th>
+<td>0.0011</td>
+<td>0.0332</td>
+<td>95.0%</td>
+<td>1000</td>
+<td>3.89</td>
+</tr>
+</tbody>
+<tbody>
+<tr class="odd">
+<th colspan="6" data-quarto-table-cell-role="th">Scallops · crowding effect (true −0.85 mm)</th>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th" scope="row">Rust sparse</th>
+<td>0.0182</td>
+<td>0.0793</td>
+<td>93.2%</td>
+<td>995</td>
+<td>0.87</td>
+</tr>
+<tr class="odd">
+<th data-quarto-table-cell-role="th" scope="row">Rust dense</th>
+<td>0.0182</td>
+<td>0.0793</td>
+<td>93.2%</td>
+<td>995</td>
+<td>2.26</td>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th" scope="row">Fisheries</th>
+<td>0.0182</td>
+<td>0.0793</td>
+<td>93.0%</td>
+<td>997</td>
+<td>1.18</td>
+</tr>
+<tr class="odd">
+<th data-quarto-table-cell-role="th" scope="row">CmdStan</th>
+<td>0.0182</td>
+<td>0.0794</td>
+<td>92.6%</td>
+<td>996</td>
+<td>8.52</td>
+</tr>
+</tbody>
+</table>
+
+        </div>
+        <p>Cover is the percentage of 95% intervals containing the truth. Pass counts fits meeting every convergence check. Seconds are median times for four chains, including warmup.</p>
+        <p class="mt-2"><a href="https://jimianelli.github.io/rustan/#simulations">All ten parameters and diagnostics</a></p>
       </div>
     </article>
 
