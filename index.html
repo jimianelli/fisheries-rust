@@ -2811,6 +2811,31 @@ opacity: .56;
         <p>On 80 shared test points, Rust evaluated the objective and all 1,032 derivatives 6.9× faster than RTMB. Compare the full fits and see why the female trawl selectivity peak is hard to estimate.</p>
       </div>
     </article>
+    <article id="rustan" class="project" data-category="methods" data-keywords="nuts-rs NUTS Bayesian sampling Stan CmdStan MCMC sparse dense matrix spatial conditional autoregressive CAR survey counts scallop growth crowding neighbor neighbour pairs adult patches benchmark chains">
+      <div class="project-about">
+        <div class="project-title">
+          <svg class="project-mark" viewbox="0 0 64 64" width="56" height="56" aria-hidden="true" focusable="false">
+            <path class="hex" d="M32 2 58 17v30L32 62 6 47V17Z" />
+            <g class="mark-lines"><path d="M23 20h18M20 23v18m3 3h18m3-3V23M23 41l18-18" /><circle cx="20" cy="20" r="3.2"></circle><circle cx="44" cy="20" r="3.2"></circle><circle cx="20" cy="44" r="3.2"></circle><circle cx="44" cy="44" r="3.2"></circle></g>
+          </svg>
+          <div><p class="eyebrow">Spatial models · Bayesian sampling</p><h2 class="anchored">rustan</h2></div>
+        </div>
+        <ul class="stack-tags" aria-label="rustan implementation"><li>Rust · nuts-rs</li><li>Stan reference</li></ul>
+        <p>How much time can we save by visiting only nearby pairs? Compare two simulated examples. One links fish counts across 225 survey cells. The other estimates how nearby adult patches affect growth in 500 juvenile scallops.</p>
+        <div class="project-links">
+          <a href="https://jimianelli.github.io/rustan/">Compare samplers</a>
+          <a href="https://jimianelli.github.io/rustan/#car">Survey grid (CAR)</a>
+          <a href="https://jimianelli.github.io/rustan/#neighbor">Scallop growth</a>
+          <a href="https://github.com/jimianelli/rustan" target="_blank" rel="noopener" aria-label="rustan source code (opens in a new tab)">Code ↗</a>
+        </div>
+      </div>
+      <div class="project-evidence">
+        <h3 class="anchored">Same draws, less time</h3>
+        <p>Sparse Rust ran <strong>4.67× faster</strong> than dense Rust for the survey grid and <strong>2.64× faster</strong> for scallop growth. Only 2,581 of 48,000 scallop–patch pairs were within 14 m. Skipping the rest preserved every draw.</p>
+        <p class="mt-2">Each timing sums four matched NUTS chains, including 1,000 warm-up iterations and 1,500 retained draws per chain.</p>
+      </div>
+    </article>
+
     <article id="ridge" class="project" data-category="methods" data-keywords="RTMB to Rust benchmark convergence bias RMSE interval coverage paired simulations all passing ridge fits retry all best ridge fit ordinary retry ten ridge starts ridge fallback 10 + 10 bounds constrained growth 10 to 20 positive mortality Z problem equations plain language conclusion multiple starting values multistart ten starts minimum negative log likelihood NLL ordinary first fallback hybrid retry before fallback three-step uncorrected warm start corrected starting values haul effects retry ridge.correct RCTerm Laplace approximation growth random effects Poisson mixture fish size length distribution Kasper Kristensen prior on theta θ observation SD error half-t half-Cauchy singularity Figure 8">
       <div class="project-about">
         <div class="project-title">

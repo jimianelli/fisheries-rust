@@ -11,7 +11,7 @@ from tempfile import NamedTemporaryFile
 from urllib.parse import quote
 
 
-PROJECTS = ("sdmRust", "RuSSt", "pRUStAM")
+PROJECTS = ("sdmRust", "RuSSt", "pRUStAM", "rustan")
 FIELDS = """
   name url
   defaultBranchRef { name target { ... on Commit {
